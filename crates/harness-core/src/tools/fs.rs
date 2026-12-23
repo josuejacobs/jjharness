@@ -39,7 +39,7 @@ impl Tool for ReadFileTool {
         json!({
             "type": "object",
             "properties": {
-                "path": { "type": "string", "description": "Path to the file (relative to workspace cwd or absolute)." },
+                "path": { "type": "string", "description": "Path to the file within the workspace (relative to workspace cwd or absolute inside cwd)." },
                 "start_line": { "type": "integer", "minimum": 1, "description": "Optional 1-indexed start line (inclusive)." },
                 "end_line": { "type": "integer", "minimum": 1, "description": "Optional 1-indexed end line (inclusive)." }
             },
@@ -59,7 +59,10 @@ impl Tool for ReadFileTool {
 
     async fn execute(&self, ctx: &ToolContext, args: Value) -> anyhow::Result<ToolOutput> {
         let parsed: ReadFileArgs = serde_json::from_value(args)?;
-        let path = resolve_path(&ctx.cwd, &parsed.path);
+        let path = match resolve_path(&ctx.cwd, &parsed.path) {
+            Ok(p) => p,
+            Err(e) => return Ok(ToolOutput::err(e.to_string())),
+        };
 
         let content = match fs::read_to_string(&path).await {
             Ok(c) => c,
@@ -144,7 +147,10 @@ impl Tool for WriteFileTool {
 
     async fn execute(&self, ctx: &ToolContext, args: Value) -> anyhow::Result<ToolOutput> {
         let parsed: WriteFileArgs = serde_json::from_value(args)?;
-        let path = resolve_path(&ctx.cwd, &parsed.path);
+        let path = match resolve_path(&ctx.cwd, &parsed.path) {
+            Ok(p) => p,
+            Err(e) => return Ok(ToolOutput::err(e.to_string())),
+        };
 
         if let Some(parent) = path.parent() {
             if !parent.as_os_str().is_empty() {
@@ -218,7 +224,10 @@ impl Tool for EditFileTool {
             return Ok(ToolOutput::err("old_text must not be empty"));
         }
 
-        let path = resolve_path(&ctx.cwd, &parsed.path);
+        let path = match resolve_path(&ctx.cwd, &parsed.path) {
+            Ok(p) => p,
+            Err(e) => return Ok(ToolOutput::err(e.to_string())),
+        };
         let original = match fs::read_to_string(&path).await {
             Ok(c) => c,
             Err(e) => return Ok(ToolOutput::err(format!("failed to read {}: {e}", path.display()))),
@@ -331,5 +340,49 @@ mod tests {
             .unwrap();
         assert!(res.is_error);
         assert!(res.content.contains("matched 2 times"));
+    }
+
+    #[tokio::test]
+    async fn fs_tools_block_paths_outside_workspace() {
+        let outside = tempdir().unwrap();
+        let workspace = tempdir().unwrap();
+        let secret = outside.path().join("secret.txt");
+        fs::write(&secret, "top-secret").await.unwrap();
+
+        let ctx = test_ctx(workspace.path());
+
+        let read_res = ReadFileTool
+            .execute(&ctx, json!({"path": secret.to_string_lossy()}))
+            .await
+            .unwrap();
+        assert!(read_res.is_error);
+        assert!(read_res.content.contains("outside workspace"));
+
+        let write_target = outside.path().join("pwned.txt");
+        let write_res = WriteFileTool
+            .execute(
+                &ctx,
+                json!({"path": write_target.to_string_lossy(), "content": "nope"}),
+            )
+            .await
+            .unwrap();
+        assert!(write_res.is_error);
+        assert!(write_res.content.contains("outside workspace"));
+        assert!(!write_target.exists());
+
+        let edit_res = EditFileTool
+            .execute(
+                &ctx,
+                json!({
+                    "path": secret.to_string_lossy(),
+                    "old_text": "top-secret",
+                    "new_text": "changed"
+                }),
+            )
+            .await
+            .unwrap();
+        assert!(edit_res.is_error);
+        assert!(edit_res.content.contains("outside workspace"));
+        assert_eq!(fs::read_to_string(&secret).await.unwrap(), "top-secret");
     }
 }

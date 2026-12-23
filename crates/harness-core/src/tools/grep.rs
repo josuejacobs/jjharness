@@ -70,11 +70,22 @@ impl Tool for GrepTool {
 
     async fn execute(&self, ctx: &ToolContext, args: Value) -> anyhow::Result<ToolOutput> {
         let parsed: GrepArgs = serde_json::from_value(args)?;
-        let search_root = match parsed.path {
-            Some(ref rel) => resolve_path(&ctx.cwd, rel),
-            None => ctx.cwd.clone(),
+        let cwd = match std::fs::canonicalize(&ctx.cwd) {
+            Ok(p) => p,
+            Err(e) => {
+                return Ok(ToolOutput::err(format!(
+                    "failed to resolve workspace root {}: {e}",
+                    ctx.cwd.display()
+                )))
+            }
         };
-        let cwd = ctx.cwd.clone();
+        let search_root = match parsed.path {
+            Some(ref rel) => match resolve_path(&cwd, rel) {
+                Ok(p) => p,
+                Err(e) => return Ok(ToolOutput::err(e.to_string())),
+            },
+            None => cwd.clone(),
+        };
         let max_matches = parsed
             .max_matches
             .unwrap_or(self.default_max_matches)
@@ -95,6 +106,7 @@ impl Tool for GrepTool {
 
             let walker = WalkBuilder::new(&search_root)
                 .hidden(true)
+                .follow_links(false)
                 .git_ignore(true)
                 .git_global(true)
                 .git_exclude(true)
@@ -177,5 +189,31 @@ mod tests {
         assert!(!res.is_error);
         assert!(res.content.contains("alpha.rs:1:"));
         assert!(res.content.contains("beta.rs:1:"));
+    }
+
+    #[tokio::test]
+    async fn grep_blocks_paths_outside_workspace() {
+        let outside = tempdir().unwrap();
+        let workspace = tempdir().unwrap();
+        std::fs::write(outside.path().join("secret.txt"), "needle_secret\n").unwrap();
+
+        let ctx = ToolContext {
+            session_id: "s1".into(),
+            cwd: workspace.path().to_path_buf(),
+            cancel: CancellationToken::new(),
+        };
+
+        let res = GrepTool::default()
+            .execute(
+                &ctx,
+                json!({
+                    "pattern": "needle_secret",
+                    "path": outside.path().to_string_lossy()
+                }),
+            )
+            .await
+            .unwrap();
+        assert!(res.is_error);
+        assert!(res.content.contains("outside workspace"));
     }
 }

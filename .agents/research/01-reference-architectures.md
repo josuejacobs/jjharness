@@ -1,10 +1,10 @@
-# 01 — Reference Architectures
+# 01: Reference Architectures
 
-An analysis of the three target references — **OpenAI Codex**, **Google Gemini CLI**, and **OpenRouter `create-agent-tui`** — alongside two influential peer harnesses (**OpenCode** and **`pi-coding-agent`**) that highlight important design extremes.
+An analysis of the three target references (**OpenAI Codex**, **Google Gemini CLI**, and **OpenRouter `create-agent-tui`**) alongside two influential peer harnesses (**OpenCode** and **`pi-coding-agent`**) that highlight important design extremes.
 
 ---
 
-## 1. OpenAI Codex (`openai/codex` — `codex-rs`)
+## 1. OpenAI Codex (`openai/codex`, `codex-rs`)
 
 OpenAI originally shipped Codex CLI in TypeScript/Node.js + Ink, then executed a ground-up rewrite in **Rust (`codex-rs`)** to achieve instant startup, zero runtime dependencies, lower memory footprint, and native OS sandboxing.
 
@@ -58,7 +58,7 @@ OpenRouter provides official cookbook blueprints and installable agent skills (`
 
 ### Architecture & Philosophy
 - **Model-Agnostic Routing (`@openrouter/sdk`):** Treats the LLM provider as a swappable commodity (600+ models behind a unified OpenAI-compatible/OpenRouter API), making runtime model switching (`/model`) a first-class user command.
-- **Core Loop Abstraction (`@openrouter/agent`):** Encapsulates the inner agent loop — streaming model handshakes, tool schema binding, multi-step execution, stop conditions, and error handling — completely separately from the TUI.
+- **Core Loop Abstraction (`@openrouter/agent`):** Encapsulates the inner agent loop (streaming model handshakes, tool schema binding, multi-step execution, stop conditions, and error handling) completely separately from the TUI.
 - **Dual-Mode Design:** Explicitly separates interactive terminal harnesses (`create-agent-tui`, typically React/Ink or OpenTUI) from non-interactive workers (`create-headless-agent`) sharing the same core agent package.
 - **Standardized TUI Ergonomics:** Emphasizes ergonomic UX primitives that users now expect out of the box:
   - Configurable tool-display verbosity (compact vs. expanded tool cards)
@@ -72,7 +72,7 @@ OpenRouter provides official cookbook blueprints and installable agent skills (`
 
 ### OpenCode (`opencode`)
 - **Client-Server HTTP + SSE Architecture:** Runs the core engine as a local or remote HTTP server (`opencode serve`) with an OpenAPI contract for commands (sessions, prompts, model switching, permissions) and **Server-Sent Events (SSE)** for real-time event streaming.
-- **TUI Layer (`OpenTUI`):** After hitting performance ceilings with Go/Bubbletea and pure-JS Ink, the OpenCode team built **OpenTUI** — a native **Zig** layout/rendering core (Yoga flexbox + cell diffing) exposed via FFI to TypeScript/SolidJS/React.
+- **TUI Layer (`OpenTUI`):** After hitting performance ceilings with Go/Bubbletea and pure-JS Ink, the OpenCode team built **OpenTUI**, a native **Zig** layout/rendering core (Yoga flexbox + cell diffing) exposed via FFI to TypeScript/SolidJS/React.
 - **Takeaway:** Separating the backend into a local server lets TUI, Web UI, desktop apps, and scripts attach concurrently to the same live session.
 
 ### Pi (`pi-coding-agent` by Mario Zechner)
@@ -93,4 +93,4 @@ OpenRouter provides official cookbook blueprints and installable agent skills (`
 | **Sandboxing** | Seatbelt (macOS), Landlock/seccomp/bwrap (Linux) | Docker / Podman / Seatbelt | App-defined | Permissions + sandbox | Minimal (user-controlled) |
 | **Safety / Undo** | Approval flow + sandbox | TOML Policy Engine + Shadow-Git Checkpoints | Approval hooks + stop conditions | Permission rules | Tree branching + extensions |
 | **Extensibility** | MCP, Skills, `AGENTS.md` | MCP, Hooks, Extensions, `GEMINI.md` | Tools, Slash Commands, Skills | MCP, Plugins, LSP | TS Extensions, Skills, Packages |
-| **Key Lesson** | Single native binary + JSON-RPC server scales across TUI, IDE & Desktop | Policy engine, hooks & checkpoints make agents production-safe; Ink needs alt-buffer care | Model-agnostic gateway + clean interactive/headless split | HTTP+SSE daemon enables multi-client & detach/reattach | Radical simplicity, tree sessions, and transparent context win on debuggability |
+| **Key Lesson** | Single native binary + JSON-RPC server scales across TUI, IDE & Desktop | Policy engine, hooks & checkpoints make agents production-safe. Ink needs alt-buffer care | Model-agnostic gateway + clean interactive/headless split | HTTP+SSE daemon enables multi-client & detach/reattach | Radical simplicity, tree sessions, and transparent context win on debuggability |

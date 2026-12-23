@@ -5,7 +5,7 @@
 | # | Area | Decision | Key Trade-off / Rationale |
 | :--- | :--- | :--- | :--- |
 | **1** | **Backend Model** | **Direct LLM Engine** | Rust backend owns the ReAct loop, tool execution, prompt assembly, token accounting, and compaction directly against LLM HTTP APIs. |
-| **2** | **TUI Stack** | **`iocraft` (Rust)** | React-like declarative components + Taffy flexbox inside a single native binary — zero Node/Bun runtime and zero GC pauses during token streaming. |
+| **2** | **TUI Stack** | **`iocraft` (Rust)** | React-like declarative components + Taffy flexbox inside a single native binary, with no Node/Bun runtime and no GC pauses during token streaming. |
 | **3** | **Process Topology** | **In-Process First + Transport Trait (`HarnessClient`)** | Fast, zero-plumbing v0.1 running in a single process over `tokio` channels, while enforcing a strict async command + monotonic event-log contract so a persistent daemon (UDS or HTTP+SSE) drops in later with zero core/UI rewrites. |
 | **4** | **Core Philosophy** | **Minimal Core + Modular Traits** | Lean, inspectable core loop and 5 foundational tools (`read_file`, `write_file`, `edit_file`, `bash`, `grep`), with narrow Rust traits for extensibility (`PolicyEngine`, `LifecycleHook`, `Compactor`, `SessionStore`, MCP, Sandbox). |
 

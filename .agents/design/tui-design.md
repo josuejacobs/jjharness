@@ -24,7 +24,7 @@
 │   • Collapsible ToolCallCard (status badge, args summary, output preview)    │
 │                                                                              │
 │  [Conditional: ApprovalBanner when pending_approval is active]               │
-│   Tool: bash — `cargo test`                                                  │
+│   Tool: bash - `cargo test`                                                  │
 │   [a] Allow once   [s] Allow for session   [d] Deny                          │
 ├──────────────────────────────────────────────────────────────────────────────┤
 │ > [TextInput: Composer]                                                      │
@@ -33,19 +33,19 @@
 
 ## 3. Component Tree
 
-- `App` — Root component owning `UiState` (`use_state`), event subscription (`use_future`), and global key handling (`use_terminal_events`).
-- `HeaderBar` — Displays workspace basename, active model, permission mode, and session ID suffix.
-- `TranscriptView` — Scrollable list of `TranscriptItem`s (`UserMessage`, `AssistantMessage`, `ToolCall`, `SystemNotice`, `ErrorNotice`).
-- `ToolCallCard` — Shows tool name, status (`running` / `awaiting approval` / `done` / `error`), preview, and expandable/truncated output.
-- `ApprovalBanner` — Captures `a` (AllowOnce), `s` (AllowSession), `d` (Deny) while a permission request is pending.
-- `Composer` — `iocraft` `TextInput` handling prompt submission and slash commands.
-- `StatusBar` — Active turn indicator, cumulative token usage, keybinding hints.
+- `App`: Root component owning `UiState` (`use_state`), event subscription (`use_future`), and global key handling (`use_terminal_events`).
+- `HeaderBar`: Displays workspace basename, active model, permission mode, and session ID suffix.
+- `TranscriptView`: Scrollable list of `TranscriptItem`s (`UserMessage`, `AssistantMessage`, `ToolCall`, `SystemNotice`, `ErrorNotice`).
+- `ToolCallCard`: Shows tool name, status (`running` / `awaiting approval` / `done` / `error`), preview, and expandable/truncated output.
+- `ApprovalBanner`: Captures `a` (AllowOnce), `s` (AllowSession), `d` (Deny) while a permission request is pending.
+- `Composer`: `iocraft` `TextInput` handling prompt submission and slash commands.
+- `StatusBar`: Active turn indicator, cumulative token usage, keybinding hints.
 
 ## 4. Slash Commands (v0.1)
 
-- `/help` — Show available slash commands and keybindings.
-- `/model <name>` — Switch active model (`Command::SetModel`).
-- `/mode <plan|ask|auto-edit|yolo>` — Switch permission mode (`Command::SetMode`).
-- `/new` — Create and switch to a fresh session.
-- `/compact` — Trigger context compaction (`Command::Compact`).
-- `/quit` — Exit cleanly.
+- `/help`: Show available slash commands and keybindings.
+- `/model <name>`: Switch active model (`Command::SetModel`).
+- `/mode <plan|ask|auto-edit|yolo>`: Switch permission mode (`Command::SetMode`).
+- `/new`: Create and switch to a fresh session.
+- `/compact`: Trigger context compaction (`Command::Compact`).
+- `/quit`: Exit cleanly.

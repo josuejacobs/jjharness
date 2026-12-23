@@ -1,4 +1,4 @@
-# 03 — Rust Backend, Protocols & Ecosystem
+# 03: Rust Backend, Protocols & Ecosystem
 
 This document covers the core architectural patterns for the Rust backend, the emerging protocol standards (**ACP** and **MCP**), essential harness subsystems, and recommended crates.
 
@@ -14,9 +14,9 @@ The Rust backend owns the entire ReAct loop: prompt construction, streaming LLM 
 - **Cons:** You must build and maintain provider adapters, streaming tool-call parsers, prompt caching, and core tools yourself.
 
 ### Paradigm B: Multi-Agent Orchestrator / Meta-Harness (Zed / ACP Host style)
-The Rust backend spawns and supervises *existing* coding agents — e.g., **Gemini CLI (`--acp`)**, **Codex (`app-server` or ACP adapter)**, **Claude Code (ACP adapter)**, **OpenCode** — over **ACP (Agent Client Protocol)** or JSON-RPC.
-- **Pros:** Instant access to battle-tested, vendor-tuned agent loops and existing subscriptions/auth; your harness focuses on superior TUI UX, multi-agent orchestration, workspace/VCS isolation, unified permissions, and diff review.
-- **Cons:** Less control over each underlying agent's internal prompt/compaction behavior; depends on adapter stability.
+The Rust backend spawns and supervises *existing* coding agents, such as **Gemini CLI (`--acp`)**, **Codex (`app-server` or ACP adapter)**, **Claude Code (ACP adapter)**, and **OpenCode**, over **ACP (Agent Client Protocol)** or JSON-RPC.
+- **Pros:** Instant access to battle-tested, vendor-tuned agent loops and existing subscriptions/auth. Your harness focuses on superior TUI UX, multi-agent orchestration, workspace/VCS isolation, unified permissions, and diff review.
+- **Cons:** Less control over each underlying agent's internal prompt/compaction behavior, and depends on adapter stability.
 
 ### Paradigm C: Hybrid Architecture (Recommended to Design For)
 Model the backend around a unified **`AgentBackend` trait** that speaks a single internal protocol (heavily inspired by **ACP**):
@@ -43,20 +43,20 @@ Designing the session/event layer around ACP semantics lets you start with *eith
 
 ## 2. Protocol Standards
 
-### A. Agent Client Protocol (ACP) — Client/TUI <-> Agent
+### A. Agent Client Protocol (ACP): Client/TUI <-> Agent
 Originated by Zed and co-developed with JetBrains, ACP is effectively **LSP for AI coding agents**:
 - **Transport:** Newline-delimited **JSON-RPC 2.0** over `stdio` (local subprocess) or HTTP/WebSocket (remote).
 - **Bidirectional Capability Model:**
   - Client -> Agent: `initialize`, `session/new` (passes `cwd` and MCP servers), `session/prompt`, `session/cancel`.
   - Agent -> Client (Notifications): `session/update` (streaming text chunks, reasoning/thought chunks, tool call start/progress/result, execution plans).
-  - Agent -> Client (Requests): Permission approvals, filesystem read/write, terminal execution — keeping side-effect safety in the host harness.
+  - Agent -> Client (Requests): Permission approvals, filesystem read/write, and terminal execution, keeping side-effect safety in the host harness.
 - **Rust Crates:** `agent-client-protocol`, `agent-client-protocol-schema`.
 
-### B. Model Context Protocol (MCP) — Agent <-> Tools & Resources
+### B. Model Context Protocol (MCP): Agent <-> Tools & Resources
 The universal standard for connecting agents to external tools, databases, and context providers:
 - **Transport:** JSON-RPC 2.0 over `stdio` (local tool servers) and **Streamable HTTP / SSE** (remote servers).
 - **Capabilities:** Tools (`tools/list`, `tools/call`), Resources (`resources/read`), and Prompts.
-- **Rust Crate:** **`rmcp`** (official Rust MCP SDK) — supports both MCP client (calling external servers) and MCP server (exposing your harness's tools).
+- **Rust Crate:** **`rmcp`** (official Rust MCP SDK), which supports both MCP client (calling external servers) and MCP server (exposing your harness's tools).
 
 ### C. TUI <-> Rust Backend IPC Transport Options
 If running the backend as a separate daemon (or pairing a TypeScript TUI with a Rust backend):
@@ -77,21 +77,21 @@ If running the backend as a separate daemon (or pairing a TypeScript TUI with a 
 ### 1. The Agent Execution Loop (if building Native LLM Agent)
 A clean, debuggable loop follows a deterministic state machine:
 1. Assemble context: system prompt + workspace instructions (`AGENTS.md`) + compacted history + active turn + tool schemas.
-2. Stream LLM response; emit `TextDelta`, `ReasoningDelta`, `ToolCallStart/Delta/Ready` events in real time.
+2. Stream LLM response and emit `TextDelta`, `ReasoningDelta`, `ToolCallStart/Delta/Ready` events in real time.
 3. If tool calls exist:
    - Run `BeforeTool` hooks & evaluate **Policy Engine** (`Allow`, `AskUser`, `Deny`).
    - If `AskUser`, pause turn, emit `ApprovalRequest` event, await `ApprovalResponse` (with support for "Approve once", "Approve for session", "Reject with feedback").
    - Create **Checkpoint** before mutating tools.
    - Execute tools (supporting parallel execution for read-only tools like `read`/`grep`/`glob`, sequential for mutating/shell tools, with per-tool timeouts and output truncation).
-   - Run `AfterTool` hooks; append tool results to history; repeat loop until stop condition (`end_turn`, max steps, user interrupt/cancel, or budget limit).
+   - Run `AfterTool` hooks, append tool results to history, and repeat the loop until a stop condition (`end_turn`, max steps, user interrupt/cancel, or budget limit).
 4. Support **Cancellation (`CancellationToken`)** at every await point (abort HTTP stream, kill running child process group, cleanly commit partial state).
 
 ### 2. Provider Layer: Thin Custom Client vs. Framework Crate
-- **Option A — Thin Custom Client (`reqwest` + `eventsource-stream` + `serde_json`):**  
+- **Option A: Thin Custom Client (`reqwest` + `eventsource-stream` + `serde_json`):**  
   Most serious coding harnesses (like Codex and Pi) prefer a thin, directly-owned provider layer supporting OpenAI Responses/Chat Completions (which also covers **OpenRouter**, local vLLM/Ollama), Anthropic Messages API, and Gemini API.
   - *Why:* Prompt caching headers (`cache_control`), extended thinking/reasoning blocks, strict tool-call JSON streaming, exact token usage accounting, and provider-specific quirks change fast and are painful to fight through heavy framework abstractions.
-- **Option B — Multi-Provider Crates (`genai` or `rig-core`):**  
-  Great for rapid prototyping across 10–20+ providers. `genai` is lighter and focused purely on unified model calling; `rig-core` adds higher-level agent/RAG abstractions.
+- **Option B: Multi-Provider Crates (`genai` or `rig-core`):**  
+  Great for rapid prototyping across 10–20+ providers. `genai` is lighter and focused purely on unified model calling, while `rig-core` adds higher-level agent/RAG abstractions.
 
 ### 3. Policy Engine & OS Sandboxing
 Combine three layers:
@@ -104,10 +104,10 @@ Combine three layers:
 
 ### 4. Session Persistence, Branching & Context Compaction
 - **Storage Format:**
-  - **Append-only JSONL** (one event per line, per session) — human-inspectable, crash-safe, easy to replay/export, trivial to version.
-  - **SQLite (`rusqlite` / `sqlx`)** — ideal for indexing sessions across projects, full-text search, token cost analytics, and tree-structured message graphs (parent message IDs for Pi-style branching/forking).
+  - **Append-only JSONL** (one event per line, per session): human-inspectable, crash-safe, easy to replay/export, trivial to version.
+  - **SQLite (`rusqlite` / `sqlx`)**: ideal for indexing sessions across projects, full-text search, token cost analytics, and tree-structured message graphs (parent message IDs for Pi-style branching/forking).
   - *Sweet spot:* SQLite for metadata + session tree graph (or JSONL with `id`/`parent_id` links like Pi).
-- **Context Compaction:** Track token usage per turn; when approaching context threshold (e.g., 75–85%), trigger either automatic or manual (`/compact`) summarization of older turns while preserving pinned system instructions, active file references, and recent tool results.
+- **Context Compaction:** Track token usage per turn. When approaching the context threshold (e.g., 75–85%), trigger either automatic or manual (`/compact`) summarization of older turns while preserving pinned system instructions, active file references, and recent tool results.
 
 ### 5. Checkpointing & Workspace Isolation
 - **Shadow Git Repo (Gemini CLI style):** Before mutating tools run, snapshot working tree state into a hidden git repo (`GIT_DIR` outside the project) so the user's real git history stays untouched while `/restore` works instantaneously.
@@ -129,11 +129,11 @@ Combine three layers:
 | **TUI (if Rust)** | `ratatui`, `crossterm` (`event-stream`), `unicode-width`, `textwrap` | Or `iocraft` for React-like declarative Rust TUI |
 | **Markdown & Diffs** | `pulldown-cmark`, `syntect` (or `two-face`), `similar` | Streaming Markdown, syntax highlighting, inline diffs |
 | **LLM HTTP & Streaming** | `reqwest` (`rustls-tls`, `stream`), `eventsource-stream` (or `genai` / `rig-core`) | Thin custom adapters give max control over caching & reasoning tokens |
-| **Protocols (MCP / ACP)** | `rmcp`, `agent-client-protocol`, `serde_json`, `schemars` | Official MCP & ACP Rust SDKs; `schemars` auto-generates tool JSON schemas from Rust structs |
+| **Protocols (MCP / ACP)** | `rmcp`, `agent-client-protocol`, `serde_json`, `schemars` | Official MCP & ACP Rust SDKs. `schemars` auto-generates tool JSON schemas from Rust structs |
 | **IPC / Server** | `axum` (HTTP+SSE / WS), `tokio::net::UnixListener` (UDS) | Clean daemon transport |
 | **Workspace & Search Tools** | `ignore` (ripgrep walker), `grep-searcher`, `globset`, `portable-pty` | Fast `.gitignore`-aware search and PTY command execution |
 | **Persistence** | `rusqlite` (bundled) or `sqlx` (sqlite), `uuid` / `ulid` | Single-file zero-setup local DB + JSONL export |
-| **Errors & Observability** | `thiserror`, `anyhow`, `tracing`, `tracing-subscriber` (file appender) | **Critical:** Never log to stdout/stderr while TUI is active — route `tracing` to a rotating log file! |
+| **Errors & Observability** | `thiserror`, `anyhow`, `tracing`, `tracing-subscriber` (file appender) | **Critical:** Never log to stdout/stderr while TUI is active. Route `tracing` to a rotating log file! |
 
 ---
 
@@ -148,7 +148,7 @@ jj-harness/
 │   ├── harness-mcp/            # MCP client integration (rmcp)
 │   ├── harness-sandbox/        # macOS Seatbelt & Linux Landlock/bwrap wrappers
 │   ├── harness-server/         # Optional UDS / stdio / HTTP+SSE daemon
-│   ├── harness-tui/            # Ratatui (or iocraft) frontend — OR apps/tui/ if TS/Ink/OpenTUI
+│   ├── harness-tui/            # Ratatui (or iocraft) frontend (or apps/tui/ if TS/Ink/OpenTUI)
 │   └── harness-cli/            # Binary entrypoint (interactive, --headless, --acp, serve)
 └── .agents/
     └── research/               # Architecture research & ADRs

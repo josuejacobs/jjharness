@@ -4,7 +4,7 @@ Status legend: `[ ]` todo · `[/]` in progress · `[x]` done
 
 ---
 
-## M0 — Workspace & Protocol (`harness-protocol`)
+## M0: Workspace & Protocol (`harness-protocol`)
 
 - [x] Initialize Cargo workspace root (`Cargo.toml`) with shared workspace dependencies and Rust 2021 edition settings.
 - [x] Add `.gitignore` for Rust build artifacts (`target/`), local session/log files, and editor swap files.
@@ -17,7 +17,7 @@ Status legend: `[ ]` todo · `[/]` in progress · `[x]` done
 
 ---
 
-## M1 — Core Engine & Event Persistence (`harness-core`)
+## M1: Core Engine & Event Persistence (`harness-core`)
 
 - [x] Create `crates/harness-core` crate depending on `harness-protocol`.
 - [x] Define modular trait seams in `harness-core::traits`:
@@ -44,7 +44,7 @@ Status legend: `[ ]` todo · `[/]` in progress · `[x]` done
 
 ---
 
-## M2 — Built-in Tools & Default Policy (`harness-core`)
+## M2: Built-in Tools & Default Policy (`harness-core`)
 
 - [x] Implement workspace path resolution helper (normalizing relative paths against session `cwd`).
 - [x] Implement head+tail output truncation utility (preventing oversized tool outputs from exhausting context).
@@ -58,7 +58,7 @@ Status legend: `[ ]` todo · `[/]` in progress · `[x]` done
 
 ---
 
-## M3 — Streaming LLM Provider & Headless CLI (`harness-core` + `harness-cli`)
+## M3: Streaming LLM Provider & Headless CLI (`harness-core` + `harness-cli`)
 
 - [x] Implement `OpenAiCompatProvider` (`reqwest` + `eventsource-stream`) supporting Chat Completions streaming, tool-call delta assembly, reasoning deltas (when present), and usage reporting.
 - [x] Support OpenRouter, OpenAI, and local Ollama/vLLM via `base_url`, `api_key`, and `model` config + env vars (`OPENROUTER_API_KEY` / `OPENAI_API_KEY` / `JJ_HARNESS_BASE_URL` / `JJ_HARNESS_MODEL`).
@@ -68,7 +68,7 @@ Status legend: `[ ]` todo · `[/]` in progress · `[x]` done
 
 ---
 
-## M4 — Declarative Rust TUI (`harness-tui` with `iocraft`)
+## M4: Declarative Rust TUI (`harness-tui` with `iocraft`)
 
 - [ ] Create `crates/harness-tui` depending only on `harness-protocol` and `iocraft`.
 - [ ] Build `UiState` reducer mapping `EventEnvelope` streams into renderable transcript items, active streaming buffers, tool cards, token counters, and pending approvals.
@@ -79,7 +79,7 @@ Status legend: `[ ]` todo · `[/]` in progress · `[x]` done
 
 ---
 
-## M5 — Phase 2 & 3 Extensions (Post-MVP)
+## M5: Phase 2 & 3 Extensions (Post-MVP)
 
 - [ ] Native Anthropic Messages API provider (prompt caching, extended thinking).
 - [ ] Native Gemini API provider.

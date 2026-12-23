@@ -1,6 +1,6 @@
-# 04 — Architecture RFC: `jj-harness`
+# 04: Architecture RFC (`jj-harness`)
 
-**Status:** Draft — Locked Core Decisions  
+**Status:** Draft (Locked Core Decisions)  
 **Date:** December 2026  
 
 ---
@@ -31,10 +31,10 @@ jj-harness/
 ```
 
 **Future crates (zero changes required to `harness-core` or `harness-tui`):**
-- `harness-server` — Persistent daemon over UDS / HTTP+SSE + `RemoteClient` impl of `HarnessClient` (live detach/reattach & multi-client).
-- `harness-acp` — Thin `stdio` ACP server wrapper for Zed/Neovim/JetBrains.
-- `harness-mcp` — External tool/resource loading via `rmcp`.
-- `harness-sandbox` — macOS Seatbelt (`sandbox-exec`) and Linux Landlock/bwrap wrappers.
+- `harness-server`: Persistent daemon over UDS / HTTP+SSE + `RemoteClient` impl of `HarnessClient` (live detach/reattach & multi-client).
+- `harness-acp`: Thin `stdio` ACP server wrapper for Zed/Neovim/JetBrains.
+- `harness-mcp`: External tool/resource loading via `rmcp`.
+- `harness-sandbox`: macOS Seatbelt (`sandbox-exec`) and Linux Landlock/bwrap wrappers.
 
 ---
 
@@ -135,7 +135,7 @@ pub trait HarnessClient: Send + Sync {
 Every subsystem sits behind a narrow, testable trait:
 
 1. **`LlmProvider`:** Streams normalized `LlmStreamEvent`s (`TextDelta`, `ReasoningDelta`, `ToolCallDelta`, `Usage`, `Done`) from any model API.
-   - *v0.1 provider:* **OpenAI-compatible Chat Completions SSE** (`reqwest` + `eventsource-stream`) — immediately covers **OpenRouter**, OpenAI, Ollama, and local vLLM via `base_url` + `api_key` + `model`.
+   - *v0.1 provider:* **OpenAI-compatible Chat Completions SSE** (`reqwest` + `eventsource-stream`), which immediately covers **OpenRouter**, OpenAI, Ollama, and local vLLM via `base_url` + `api_key` + `model`.
    - *Next:* Native Anthropic Messages API (prompt caching + extended thinking) and Gemini API.
 2. **`Tool`:**
    ```rust
@@ -153,7 +153,7 @@ Every subsystem sits behind a narrow, testable trait:
    - Modes: `Plan` (read-only), `Ask` (default: auto-allow reads, prompt on writes/bash), `AutoEdit` (auto-allow workspace edits, prompt on bash), `Yolo` (allow all).
    - Paired with an **`ApprovalBroker`** (`HashMap<RequestId, oneshot::Sender<ApprovalDecision>>`) so pending approvals pause cleanly and survive transport upgrades.
 4. **`SessionStore`:** Appends `EventEnvelope`s and loads history.
-   - *v0.1 implementation:* Append-only **JSONL** files (`~/.local/share/jj-harness/sessions/<id>.jsonl`) — human-inspectable, crash-safe, zero native build deps.
+   - *v0.1 implementation:* Append-only **JSONL** files (`~/.local/share/jj-harness/sessions/<id>.jsonl`), which are human-inspectable, crash-safe, and require zero native build deps.
    - *Later:* SQLite (`rusqlite`) for cross-project search and branching session trees.
 5. **`LifecycleHook` & `Compactor`:** No-op default implementations in v0.1, providing clean hook points (`before_model`, `before_tool`, `after_tool`, `after_turn`) and token-budget compaction in Phase 2.
 
@@ -185,18 +185,18 @@ A clean, componentized fullscreen layout driven by `HarnessClient::subscribe(...
 ```
 
 ### Component Hierarchy
-- `App` — Connects `use_future` to `client.subscribe(...)`, reduces incoming `EventEnvelope`s into view state, dispatches keyboard shortcuts via `use_terminal_events`.
-- `HeaderBar` — Session ID, active model, permission mode, working directory.
-- `TranscriptView` (`ScrollView`) — Renders user turns, streaming assistant text, collapsible `ToolCallCard`s.
-- `ApprovalBanner` — Shown conditionally when `pending_approval.is_some()`; captures `a`/`s`/`d` hotkeys.
-- `Composer` (`TextInput`) — Prompt input + slash command dispatch (`/model`, `/mode`, `/new`, `/clear`, `/help`, `/quit`).
-- `StatusBar` — Live spinner while running, token counts, keybinding hints.
+- `App`: Connects `use_future` to `client.subscribe(...)`, reduces incoming `EventEnvelope`s into view state, dispatches keyboard shortcuts via `use_terminal_events`.
+- `HeaderBar`: Session ID, active model, permission mode, working directory.
+- `TranscriptView` (`ScrollView`): Renders user turns, streaming assistant text, collapsible `ToolCallCard`s.
+- `ApprovalBanner`: Shown conditionally when `pending_approval.is_some()`, capturing `a`/`s`/`d` hotkeys.
+- `Composer` (`TextInput`): Prompt input + slash command dispatch (`/model`, `/mode`, `/new`, `/clear`, `/help`, `/quit`).
+- `StatusBar`: Live spinner while running, token counts, keybinding hints.
 
 ---
 
 ## 7. Phased Implementation Plan
 
-### Phase 1 — Vertical Slice (v0.1)
+### Phase 1: Vertical Slice (v0.1)
 1. Scaffold Cargo workspace (`harness-protocol`, `harness-core`, `harness-tui`, `harness-cli`).
 2. Implement `harness-protocol` types + `HarnessClient` trait.
 3. Implement `harness-core`:
@@ -208,14 +208,14 @@ A clean, componentized fullscreen layout driven by `HarnessClient::subscribe(...
 4. Implement `harness-tui` with `iocraft` fullscreen UI, streaming output, tool cards, approval bar, and slash commands.
 5. Wire `harness-cli` with both interactive TUI mode and `--print` headless mode (great for quick smoke tests!).
 
-### Phase 2 — Daily-Driver Ergonomics
+### Phase 2: Daily-Driver Ergonomics
 - Native Anthropic & Gemini providers (prompt caching, reasoning/thinking blocks).
 - `AGENTS.md` project instruction discovery + `Compactor` (`/compact`).
 - Shadow-git checkpointing (`/restore`).
 - Markdown/diff styling in `harness-tui` + scrollable history polish.
 - MCP client integration (`harness-mcp` via `rmcp`) + TOML policy/hooks config.
 
-### Phase 3 — Multi-Client, Daemon & Isolation
+### Phase 3: Multi-Client, Daemon & Isolation
 - `harness-server` (UDS / HTTP+SSE daemon) + `RemoteClient` (live detach/reattach).
 - `harness-sandbox` (macOS Seatbelt / Linux Landlock).
 - Optional `harness-acp` (`--acp` stdio adapter for editors).

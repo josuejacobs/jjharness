@@ -7,13 +7,13 @@
 
 ## Research Index
 
-1. [**01 — Reference Architectures**](01-reference-architectures.md)  
+1. [**01: Reference Architectures**](01-reference-architectures.md)  
    Deep dives into OpenAI Codex (`codex-rs`), Google Gemini CLI, OpenRouter's `create-agent-tui`, plus influential peer harnesses (OpenCode and `pi-coding-agent`).
-2. [**02 — TUI Frameworks & Terminal Rendering**](02-tui-frameworks-and-rendering.md)  
-   Comparison of Ratatui, `iocraft`, Ink, OpenTUI, and Bubbletea; single-binary vs. split-process trade-offs; and hard-won terminal engineering patterns (DECSET 2026 synchronized output, alternate buffer vs. inline viewport, Kitty keyboard protocol, streaming markdown/diffs).
-3. [**03 — Rust Backend, Protocols & Ecosystem**](03-rust-backend-and-protocols.md)  
+2. [**02: TUI Frameworks & Terminal Rendering**](02-tui-frameworks-and-rendering.md)  
+   Comparison of Ratatui, `iocraft`, Ink, OpenTUI, and Bubbletea, along with single-binary vs. split-process trade-offs and hard-won terminal engineering patterns (DECSET 2026 synchronized output, alternate buffer vs. inline viewport, Kitty keyboard protocol, streaming markdown/diffs).
+3. [**03: Rust Backend, Protocols & Ecosystem**](03-rust-backend-and-protocols.md)  
    Backend paradigms (direct LLM loop vs. ACP multi-agent orchestrator vs. hybrid), wire protocols (ACP, MCP, JSON-RPC 2.0, HTTP+SSE, UDS), core harness subsystems (sandboxing, policy engine, checkpointing, compaction, hooks), and vetted Rust crates.
-4. [**04 — Architecture RFC (`jj-harness`)**](04-architecture-rfc.md)  
+4. [**04: Architecture RFC (`jj-harness`)**](04-architecture-rfc.md)  
    Locked architectural decisions (Direct LLM engine, `iocraft` TUI, in-process + `HarnessClient` transport trait, minimal core + modular traits), crate boundaries, core Rust traits, and phased build plan.
 
 ---
@@ -22,7 +22,7 @@
 
 Across modern coding and general-purpose agent harnesses (`openai/codex`, `google-gemini/gemini-cli`, OpenCode, Pi, OpenRouter's TUI templates), the industry has converged on five core architectural principles:
 
-1. **Strict UI / Engine Decoupling:** Never tangle terminal rendering with LLM loops or tool execution. Modern harnesses separate the core engine from the TUI via an explicit typed protocol — either in-process async channels (`SubmissionQueue` / `EventQueue` as in early `codex-rs`) or out-of-process IPC (**JSON-RPC 2.0 over stdio/UDS/WebSocket** as in Codex's `app-server` and **ACP**, or **HTTP + SSE** as in OpenCode). This unlocks headless/CI scripting, IDE integrations, and detachable sessions for free.
+1. **Strict UI / Engine Decoupling:** Never tangle terminal rendering with LLM loops or tool execution. Modern harnesses separate the core engine from the TUI via an explicit typed protocol, using either in-process async channels (`SubmissionQueue` / `EventQueue` as in early `codex-rs`) or out-of-process IPC (**JSON-RPC 2.0 over stdio/UDS/WebSocket** as in Codex's `app-server` and **ACP**, or **HTTP + SSE** as in OpenCode). This unlocks headless/CI scripting, IDE integrations, and detachable sessions for free.
 2. **Event-Driven State Machines:** Every turn, streaming token delta, tool call, permission request, and cancellation is modeled as a typed, serializable event. Persistence (JSONL event logs or SQLite), session resume/branching, and TUI state updates all consume the exact same event stream.
 3. **Standardized Protocol Boundaries:**
    - **MCP (Model Context Protocol)** for **Agent -> Tools/Resources** (via `rmcp` in Rust).
@@ -40,7 +40,7 @@ Before writing code, four foundational design forks should be decided:
 | :--- | :--- | :--- | :--- |
 | **1. What the Rust Backend Calls** | **Direct LLM Engine:** Rust runs the ReAct loop & tools directly against OpenRouter / Anthropic / OpenAI / Gemini APIs. | **Agent Orchestrator:** Rust spawns & manages external coding agents (Codex, Gemini CLI, Claude Code) via **ACP** / JSON-RPC. | **Hybrid Runtime:** Unified internal `AgentProvider` trait supporting both a native Rust LLM loop and external ACP agents. |
 | **2. TUI Technology** | **Ratatui (Rust):** Single binary, zero GC pauses, native performance, massive widget ecosystem. | **Ink / OpenTUI (TS):** React/Solid DX, rapid UI iteration, talks to Rust backend via IPC (UDS/stdio/HTTP+SSE). | **`iocraft` (Rust):** React-like declarative components + Flexbox (Taffy) inside a single Rust binary. |
-| **3. Process Topology** | **In-Process (Monolith Binary):** TUI & core in separate crates connected via `tokio::mpsc` queues; optional headless `--acp` / `--json` flags. | **Client-Server Daemon:** Long-lived Rust daemon over Unix Domain Socket (or HTTP+SSE); TUI attaches/detaches cleanly. | **Core Library + Dual Transport:** Core runs over an abstract transport trait (in-process channels by default, UDS/stdio server on demand). |
+| **3. Process Topology** | **In-Process (Monolith Binary):** TUI & core in separate crates connected via `tokio::mpsc` queues, with optional headless `--acp` / `--json` flags. | **Client-Server Daemon:** Long-lived Rust daemon over Unix Domain Socket (or HTTP+SSE) that the TUI attaches and detaches from cleanly. | **Core Library + Dual Transport:** Core runs over an abstract transport trait (in-process channels by default, UDS/stdio server on demand). |
 | **4. Tool & Context Philosophy** | **Minimalist Core (Pi style):** 4–6 core tools (`read`, `write`, `edit`, `bash`, `glob`, `grep`), transparent system prompt, extensions/MCP optional. | **Batteries-Included (Gemini/Codex style):** Built-in policy engine, hooks, subagents, checkpointing, web search, MCP client, skills. | **Minimal Core + Modular Traits:** Start with minimal loop + clean extension points (Policy, Hooks, MCP, Checkpointing) layered in phases. |
 
 ---
@@ -50,9 +50,9 @@ Before writing code, four foundational design forks should be decided:
 If optimizing for **performance, maintainability, and future flexibility** with a Rust backend:
 
 - **Workspace Layout:** Cargo workspace with strictly decoupled crates:
-  - `harness-protocol` — Shared message/event types (aligned with ACP / JSON-RPC 2.0 semantics).
-  - `harness-core` — Agent loop, provider abstraction (native LLM + ACP adapter), tool registry, policy engine, session store.
-  - `harness-server` — Optional stdio / UDS / HTTP+SSE server wrapper exposing `harness-core`.
-  - `harness-tui` — **Ratatui** (or separate TS **OpenTUI/Ink** frontend if React DX is strongly preferred) consuming only `harness-protocol`.
-  - `harness-cli` — Thin binary wiring CLI flags, interactive TUI mode, headless JSON-stream mode, and server mode.
+  - `harness-protocol`: Shared message/event types (aligned with ACP / JSON-RPC 2.0 semantics).
+  - `harness-core`: Agent loop, provider abstraction (native LLM + ACP adapter), tool registry, policy engine, session store.
+  - `harness-server`: Optional stdio / UDS / HTTP+SSE server wrapper exposing `harness-core`.
+  - `harness-tui`: **Ratatui** (or separate TS **OpenTUI/Ink** frontend if React DX is strongly preferred) consuming only `harness-protocol`.
+  - `harness-cli`: Thin binary wiring CLI flags, interactive TUI mode, headless JSON-stream mode, and server mode.
 - **Why this works:** Even if you start with a Ratatui TUI (or start with an Ink TUI), enforcing a clean `harness-protocol` boundary from day one means you can swap or add frontends (Ratatui, Ink/OpenTUI, Web UI, IDE plugin) without rewriting the Rust backend.

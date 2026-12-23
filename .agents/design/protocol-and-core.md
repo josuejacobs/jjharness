@@ -3,18 +3,18 @@
 ## 1. `harness-protocol` Contracts
 
 ### Identifiers & Core Types
-- `SessionId(String)` — ULID/UUID identifying a persistent session.
-- `TurnId(String)` — Identifier for a single user prompt → assistant completion cycle.
-- `RequestId(String)` — Identifier correlating an `ApprovalRequested` event with a `ResolveApproval` command.
+- `SessionId(String)`: ULID/UUID identifying a persistent session.
+- `TurnId(String)`: Identifier for a single user prompt → assistant completion cycle.
+- `RequestId(String)`: Identifier correlating an `ApprovalRequested` event with a `ResolveApproval` command.
 
 ### Commands (Client → Backend)
 All mutations enter through `HarnessClient::send_command(Command)`:
-- `SubmitPrompt { session_id, text }` — Starts a new asynchronous turn (returns immediately; progress streams via events).
-- `CancelTurn { session_id }` — Signals the active turn's `CancellationToken` to abort LLM streaming and kill running child processes.
-- `ResolveApproval { session_id, request_id, decision }` — Unblocks a parked tool approval (`AllowOnce`, `AllowSession`, `Deny { reason }`).
-- `SetModel { session_id, model }` — Hot-swaps the active model for subsequent turns.
-- `SetMode { session_id, mode }` — Switches `PermissionMode` (`Plan`, `Ask`, `AutoEdit`, `Yolo`).
-- `Compact { session_id }` — Requests explicit context compaction.
+- `SubmitPrompt { session_id, text }`: Starts a new asynchronous turn (returns immediately, and progress streams via events).
+- `CancelTurn { session_id }`: Signals the active turn's `CancellationToken` to abort LLM streaming and kill running child processes.
+- `ResolveApproval { session_id, request_id, decision }`: Unblocks a parked tool approval (`AllowOnce`, `AllowSession`, `Deny { reason }`).
+- `SetModel { session_id, model }`: Hot-swaps the active model for subsequent turns.
+- `SetMode { session_id, mode }`: Switches `PermissionMode` (`Plan`, `Ask`, `AutoEdit`, `Yolo`).
+- `Compact { session_id }`: Requests explicit context compaction.
 
 ### Events (Backend → Client)
 Every event is wrapped in an `EventEnvelope`:
@@ -85,18 +85,18 @@ pub trait Tool: Send + Sync {
 }
 ```
 **v0.1 Built-in Tools (5):**
-1. `read_file` *(read-only)* — Reads a workspace file with optional `start_line` / `end_line` pagination and line numbers.
-2. `write_file` *(mutating)* — Creates or overwrites a file (creating parent directories as needed).
-3. `edit_file` *(mutating)* — Exact search-and-replace edit with uniqueness check (refuses ambiguous edits) and unified diff preview.
-4. `bash` *(mutating)* — Runs a shell command in `cwd` with timeout, `CancellationToken` kill-on-cancel, and head+tail output truncation.
-5. `grep` *(read-only)* — Recursive regex/literal search across workspace respecting `.gitignore` with match/line caps.
+1. `read_file` *(read-only)*: Reads a workspace file with optional `start_line` / `end_line` pagination and line numbers.
+2. `write_file` *(mutating)*: Creates or overwrites a file (creating parent directories as needed).
+3. `edit_file` *(mutating)*: Exact search-and-replace edit with uniqueness check (refuses ambiguous edits) and unified diff preview.
+4. `bash` *(mutating)*: Runs a shell command in `cwd` with timeout, `CancellationToken` kill-on-cancel, and head+tail output truncation.
+5. `grep` *(read-only)*: Recursive regex/literal search across workspace respecting `.gitignore` with match/line caps.
 
 ### `PolicyEngine` & `ApprovalBroker`
 - `PolicyEngine::evaluate(tool_name, is_read_only, args, mode, session_allowlist) -> PolicyDecision` (`Allow`, `Ask`, `Deny(reason)`).
 - Mode matrix:
-  - `Plan`: Read-only tools `Allow`; all mutating tools `Deny`.
-  - `Ask` (default): Read-only tools `Allow`; mutating tools `Ask` (unless tool is in `session_allowlist`).
-  - `AutoEdit`: Read-only + file edit/write tools `Allow`; `bash` `Ask`.
+  - `Plan`: Read-only tools `Allow`, all mutating tools `Deny`.
+  - `Ask` (default): Read-only tools `Allow`, mutating tools `Ask` (unless tool is in `session_allowlist`).
+  - `AutoEdit`: Read-only + file edit/write tools `Allow`, `bash` `Ask`.
   - `Yolo`: All tools `Allow`.
 - `ApprovalBroker`: Stores `HashMap<RequestId, oneshot::Sender<ApprovalDecision>>`. When `PolicyEngine` returns `Ask`, the loop registers a request ID, emits `ApprovalRequested`, and `tokio::select!`s between the `oneshot` receiver and `CancellationToken`.
 

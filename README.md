@@ -1,6 +1,10 @@
-# jj-harness
+<h1 align="center">jj-harness</h1>
 
-A minimal, modular AI coding agent harness written in Rust.
+<p align="center"><strong>jj-harness</strong> is a minimal, modular AI coding agent harness written in Rust.</p>
+
+<p align="center">
+  <img src=".github/jjharness-ss-response.png" alt="jj-harness screenshot" width="80%" />
+</p>
 
 It separates the wire protocol (`harness-protocol`), agent runtime/tools/providers (`harness-core`), and CLI frontend (`harness-cli`) into a Cargo workspace. Supports streaming headless runs (`--print`, `--json`), persistent JSONL sessions, workspace tools (`read_file`, `write_file`, `edit_file`, `bash`, `grep`), permission modes (`plan`, `ask`, `auto-edit`, `yolo`), and multiple LLM backends (Gemini, OpenAI, OpenRouter, and OpenAI-compatible endpoints such as Ollama/vLLM).
 

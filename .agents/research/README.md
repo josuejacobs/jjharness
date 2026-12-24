@@ -15,6 +15,8 @@
    Backend paradigms (direct LLM loop vs. ACP multi-agent orchestrator vs. hybrid), wire protocols (ACP, MCP, JSON-RPC 2.0, HTTP+SSE, UDS), core harness subsystems (sandboxing, policy engine, checkpointing, compaction, hooks), and vetted Rust crates.
 4. [**04: Architecture RFC (`jj-harness`)**](04-architecture-rfc.md)  
    Locked architectural decisions (Direct LLM engine, `iocraft` TUI, in-process + `HarnessClient` transport trait, minimal core + modular traits), crate boundaries, core Rust traits, and phased build plan.
+5. [**05: Homebrew Distribution Strategy (`jj-harness`)**](05-homebrew-distribution.md)  
+   Comparison of custom tap (`DrCesar/homebrew-tap`) vs. `homebrew-core`, prebuilt binaries (macOS ARM64/Intel + Linux musl/glibc) vs. source builds, release automation (`cargo-dist`, `release-plz`, and custom GitHub Actions + SHA-256 formula updates), and macOS code signing and notarization trade-offs.
 
 ---
 

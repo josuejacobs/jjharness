@@ -70,19 +70,19 @@ Status legend: `[ ]` todo · `[/]` in progress · `[x]` done
 
 ## M4: Declarative Rust TUI (`harness-tui` with `iocraft`)
 
-- [ ] Create `crates/harness-tui` depending only on `harness-protocol` and `iocraft`.
-- [ ] Build `UiState` reducer mapping `EventEnvelope` streams into renderable transcript items, active streaming buffers, tool cards, token counters, and pending approvals.
-- [ ] Implement `App` fullscreen loop subscribing to `HarnessClient::subscribe(...)` via `use_future`.
-- [ ] Implement `HeaderBar`, `TranscriptView` (`ScrollView`), `ToolCallCard`, `ApprovalBanner`, `Composer` (`TextInput`), and `StatusBar`.
-- [ ] Wire keyboard shortcuts (`Ctrl+C` cancel active turn, `Ctrl+Q` quit, `a`/`s`/`d` approval actions when pending) and slash commands (`/help`, `/model`, `/mode`, `/new`, `/compact`, `/quit`).
-- [ ] Wire `harness-cli` default interactive command to launch `harness-tui`.
+- [x] Create `crates/harness-tui` depending only on `harness-protocol` and `iocraft`.
+- [x] Build `UiState` reducer mapping `EventEnvelope` streams into renderable transcript items, active streaming buffers, tool cards, token counters, and pending approvals.
+- [x] Implement `App` fullscreen loop subscribing to `HarnessClient::subscribe(...)` via `use_future`.
+- [x] Implement `HeaderBar`, `TranscriptView` (`ScrollView`), `ToolCallCard`, `ApprovalBanner`, `Composer` (`TextInput`), and `StatusBar`.
+- [x] Wire keyboard shortcuts (`Ctrl+C` cancel active turn, `Ctrl+Q` quit, `a`/`s`/`d` approval actions when pending) and slash commands (`/help`, `/model`, `/mode`, `/new`, `/compact`, `/quit`).
+- [x] Wire `harness-cli` default interactive command to launch `harness-tui`.
 
 ---
 
 ## M5: Phase 2 & 3 Extensions (Post-MVP)
 
 - [ ] Native Anthropic Messages API provider (prompt caching, extended thinking).
-- [ ] Native Gemini API provider.
+- [x] Native Gemini API provider.
 - [ ] Automatic `AGENTS.md` workspace instruction loading.
 - [ ] Context `Compactor` implementation (automatic threshold + `/compact`).
 - [ ] Shadow-git checkpointing and `/restore` rollback.
@@ -90,3 +90,29 @@ Status legend: `[ ]` todo · `[/]` in progress · `[x]` done
 - [ ] `harness-server` daemon (UDS / HTTP+SSE) + `RemoteClient` impl of `HarnessClient` for live detach/reattach and multi-client sessions.
 - [ ] `harness-sandbox` OS isolation (macOS Seatbelt `sandbox-exec`, Linux Landlock/bwrap).
 - [ ] Optional `harness-acp` (`--acp` stdio server) for editor integration (Zed, Neovim, JetBrains).
+
+---
+
+## M6: Packaging & Distribution (Homebrew)
+
+- [x] Research Homebrew distribution options (custom tap `homebrew-tap` vs. `homebrew-core`, prebuilt binaries vs. building from source, `cargo-dist` / `release-plz` / custom GitHub Actions automation, and macOS code signing/notarization) and document findings in `.agents/research/05-homebrew-distribution.md`.
+- [ ] Prepare workspace packaging metadata and release build profile:
+  - [ ] Add root `LICENSE` (MIT) file matching `Cargo.toml`.
+  - [ ] Populate `description`, `repository`, `homepage`, and `readme` fields in `[workspace.package]` and `crates/harness-cli/Cargo.toml`.
+  - [ ] Add `[profile.release]` optimizations (`lto = "thin"`, `codegen-units = 1`, `strip = "symbols"`, `panic = "abort"`) and verify binary size and startup behavior.
+  - [ ] Add optional shell completion generation (`clap_complete` for Bash, Zsh, and Fish) in `harness-cli` so Homebrew can install completions via `generate_completions_from_executable`.
+- [ ] Build automated multi-platform release pipeline in `.github/workflows/release.yml` (triggered on `v*.*.*` tags):
+  - [ ] Compile macOS Apple Silicon (`aarch64-apple-darwin`) and cross-compiled macOS Intel (`x86_64-apple-darwin`) binaries on `macos-15`, verifying Mach-O signatures with `codesign --verify --verbose`.
+  - [ ] Compile Linux `x86_64-unknown-linux-musl` and `aarch64-unknown-linux-musl` static binaries (or `cargo-zigbuild` glibc-pinned targets if native C deps are added) and run offline smoke tests (`--version`, `--list-sessions`).
+  - [ ] Package `jj-harness`, `README.md`, and `LICENSE` into `jj-harness-<tag>-<target>.tar.gz` archives, generate `SHA256SUMS.txt`, publish the GitHub Release, and attach GitHub Build Provenance Attestations.
+- [ ] Create and automate the Homebrew tap (`DrCesar/homebrew-tap`):
+  - [ ] Create the `DrCesar/homebrew-tap` repository with `Formula/jj-harness.rb` using `on_macos`/`on_linux` and `on_arm`/`on_intel` blocks, SHA-256 checksums, shell completions, and an offline `test do` block (`--version` and isolated `--list-sessions`).
+  - [ ] Configure a scoped `HOMEBREW_TAP_TOKEN` secret (fine-grained PAT or GitHub App limited to `DrCesar/homebrew-tap`) and automate rendering and updating `Formula/jj-harness.rb` on every tagged release (direct commit or PR with tap CI).
+  - [ ] Optionally add a `release-plz` workflow (`git_release_enable = false`, `git_tag_enable = true`, `RELEASE_PLZ_TOKEN`) for automated version bump and changelog PRs.
+- [ ] Verify end-to-end Homebrew installation and update docs:
+  - [ ] Run `brew style Formula/jj-harness.rb` and `brew audit --strict --online Formula/jj-harness.rb` with zero errors.
+  - [ ] Verify `brew install DrCesar/tap/jj-harness`, `brew test jj-harness`, `codesign --verify` on Apple Silicon, and `brew upgrade jj-harness` on macOS.
+  - [ ] Update root `README.md` with Homebrew installation and upgrade instructions.
+- [ ] Future distribution hardening (post-v0.1):
+  - [ ] Add optional secret-gated Apple Developer ID `codesign --options runtime --timestamp` and `xcrun notarytool` steps for direct tarball downloads and MDM-managed Macs.
+  - [ ] Submit a source-build formula (`depends_on "rust" => :build`, `std_cargo_args(path: "crates/harness-cli")`) to `homebrew-core` once repository notability thresholds are met.

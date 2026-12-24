@@ -12,6 +12,7 @@ path = "src/main.rs"
 [dependencies]
 harness-core.workspace = true
 harness-protocol.workspace = true
+harness-tui.workspace = true
 
 anyhow.workspace = true
 clap.workspace = true

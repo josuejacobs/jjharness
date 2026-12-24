@@ -25,7 +25,7 @@ use crate::traits::LlmProvider;
 use crate::types::{ChatMessage, ChatRequest, ChatRole, LlmEvent, LlmFinishReason, LlmStream};
 
 pub const DEFAULT_GEMINI_BASE_URL: &str = "https://generativelanguage.googleapis.com/v1beta";
-pub const DEFAULT_GEMINI_MODEL: &str = "gemini-2.5-flash";
+pub const DEFAULT_GEMINI_MODEL: &str = "gemini-3.5-flash-lite";
 
 const META_THOUGHT_SIGNATURE: &str = "thought_signature";
 const META_SERVER_CALL_ID: &str = "server_call_id";

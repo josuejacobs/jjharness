@@ -1,21 +1,23 @@
 //! `jj-harness` CLI entrypoint wiring configuration, file logging, [`InProcessClient`],
-//! and headless streaming execution (with the `iocraft` interactive TUI arriving in M4).
+//! interactive `iocraft` TUI mode, and headless `--print` / `--json` streaming execution.
 
 mod config;
 mod headless;
 mod logging;
 
+use std::io::{self, IsTerminal};
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::Arc;
 
-use anyhow::Result;
+use anyhow::{bail, Result};
 use clap::Parser;
 use harness_core::{
     build_provider, default_tool_registry, HarnessConfig, HarnessRuntime, InProcessClient,
     JsonlSessionStore, ProviderKind, SessionStore,
 };
 use harness_protocol::{HarnessClient, PermissionMode};
+use harness_tui::{run_tui, TuiOptions};
 
 use crate::config::{default_log_file, default_sessions_dir, resolve_provider, ProviderInputs};
 use crate::headless::{run_headless, HeadlessOptions};
@@ -40,7 +42,7 @@ struct Cli {
     #[arg(long, env = "JJ_HARNESS_PROVIDER")]
     provider: Option<ProviderKind>,
 
-    /// Model identifier (e.g. gemini-2.5-flash, anthropic/claude-sonnet-4, gpt-4o, qwen2.5-coder).
+    /// Model identifier (e.g. gemini-3.5-flash-lite, anthropic/claude-sonnet-4, gpt-4o, qwen2.5-coder).
     #[arg(short = 'm', long, env = "JJ_HARNESS_MODEL")]
     model: Option<String>,
 
@@ -80,7 +82,7 @@ struct Cli {
     #[arg(long, default_value_t = 30)]
     max_steps: usize,
 
-    /// Print reasoning/thinking deltas to stderr in text mode.
+    /// Show reasoning/thinking deltas in text mode and the interactive TUI.
     #[arg(long)]
     show_reasoning: bool,
 }
@@ -113,16 +115,11 @@ async fn main() -> Result<ExitCode> {
         return Ok(ExitCode::SUCCESS);
     }
 
-    let Some(prompt) = cli.print else {
-        eprintln!(
-            "Interactive iocraft TUI lands in M4.\n\
-             Try headless mode now:\n\
-               GEMINI_API_KEY=... cargo run -p harness-cli -- --print \"Inspect Cargo.toml and summarize this repo\"\n\
-             Or list saved sessions:\n\
-               cargo run -p harness-cli -- --list-sessions"
+    if cli.print.is_none() && (!io::stdin().is_terminal() || !io::stdout().is_terminal()) {
+        bail!(
+            "Interactive TUI requires a TTY terminal. Use --print \"<prompt>\" for non-interactive execution."
         );
-        return Ok(ExitCode::SUCCESS);
-    };
+    }
 
     let resolved = resolve_provider(ProviderInputs {
         provider: cli.provider,
@@ -142,6 +139,7 @@ async fn main() -> Result<ExitCode> {
         provider = %resolved.kind,
         base_url = %resolved.display_base_url(),
         model = %model,
+        interactive = cli.print.is_none(),
         "starting jj-harness"
     );
 
@@ -162,17 +160,35 @@ async fn main() -> Result<ExitCode> {
         None => std::env::current_dir()?,
     };
 
-    run_headless(
-        client,
-        HeadlessOptions {
-            prompt,
-            cwd,
-            model,
-            mode: cli.mode,
-            session_id: cli.session,
-            json: cli.json,
-            show_reasoning: cli.show_reasoning,
-        },
-    )
-    .await
+    match cli.print {
+        Some(prompt) => {
+            run_headless(
+                client,
+                HeadlessOptions {
+                    prompt,
+                    cwd,
+                    model,
+                    mode: cli.mode,
+                    session_id: cli.session,
+                    json: cli.json,
+                    show_reasoning: cli.show_reasoning,
+                },
+            )
+            .await
+        }
+        None => {
+            run_tui(
+                client,
+                TuiOptions {
+                    cwd,
+                    model,
+                    mode: cli.mode,
+                    session_id: cli.session,
+                    show_reasoning: cli.show_reasoning,
+                },
+            )
+            .await?;
+            Ok(ExitCode::SUCCESS)
+        }
+    }
 }

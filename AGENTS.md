@@ -20,3 +20,4 @@ Project planning, architecture, and progress live under `.agents/`:
 3. **Keep design authoritative**: When changing crate boundaries, protocol types, core traits, or architecture decisions, update the corresponding doc in `.agents/design/` in the same change.
 4. **Preserve research history**: Treat existing `.agents/research/` files as historical context; add a new numbered file for new investigations instead of rewriting old notes.
 5. **Verify changes**: Run `cargo test --workspace` before marking implementation tasks done.
+6. **Edit `.agents/` on `main`**: Make all changes to files under `.agents/` directly in the `main` checkout rather than through a git worktree.

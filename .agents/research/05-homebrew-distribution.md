@@ -29,9 +29,9 @@ Homebrew distributes CLI tools as Ruby **Formulae** (as opposed to **Casks**, wh
 
 ### Side-by-Side Comparison
 
-| Dimension | Custom Tap (`DrCesar/homebrew-tap`) | `Homebrew/homebrew-core` |
+| Dimension | Custom Tap (`josuejacobs/homebrew-tap`) | `Homebrew/homebrew-core` |
 | :--- | :--- | :--- |
-| **Install UX** | `brew install DrCesar/tap/jj-harness` (or `brew tap DrCesar/tap` then `brew install jj-harness`) | `brew install jj-harness` |
+| **Install UX** | `brew install josuejacobs/tap/jj-harness` (or `brew tap josuejacobs/tap` then `brew install jj-harness`) | `brew install jj-harness` |
 | **Notability Gate** | None. Ready on day one for `v0.1.0`. | Enforced automatically in CI. Community PRs need 75+ stars, 30+ forks, or 30+ watchers. Self-submitted PRs (owner/maintainer) need 225+ stars, 90+ forks, or 90+ watchers. |
 | **Binary vs. Source** | Accepts prebuilt release tarballs (`on_macos` / `on_linux` / `on_arm` / `on_intel`) or source builds. | **Source builds only.** Precompiled binary downloads are rejected. Homebrew's own CI compiles bottles from your tagged source tarball. |
 | **Release Latency** | Instant. Your CI pushes the updated formula directly to your tap on every tag. | Dependent on `homebrew-core` PR review, bottle build queue, and maintainer merge. |
@@ -41,13 +41,13 @@ Homebrew distributes CLI tools as Ruby **Formulae** (as opposed to **Casks**, wh
 
 ### Custom Tap Mechanics
 
-Homebrew recognizes any GitHub repository named `<owner>/homebrew-<name>` as a tap. Naming the repository `DrCesar/homebrew-tap` lets users omit the `homebrew-` prefix:
+Homebrew recognizes any GitHub repository named `<owner>/homebrew-<name>` as a tap. Naming the repository `josuejacobs/homebrew-tap` lets users omit the `homebrew-` prefix:
 
 ```bash
-brew install DrCesar/tap/jj-harness
+brew install josuejacobs/tap/jj-harness
 ```
 
-Inside `DrCesar/homebrew-tap`, formulae live under `Formula/`:
+Inside `josuejacobs/homebrew-tap`, formulae live under `Formula/`:
 
 ```text
 homebrew-tap/
@@ -56,7 +56,7 @@ homebrew-tap/
 └── README.md
 ```
 
-Homebrew resolves `DrCesar/tap/jj-harness` by tapping `DrCesar/homebrew-tap` automatically if it is not already tapped, installing the formula, and tracking future `brew upgrade jj-harness` calls against the tap.
+Homebrew resolves `josuejacobs/tap/jj-harness` by tapping `josuejacobs/homebrew-tap` automatically if it is not already tapped, installing the formula, and tracking future `brew upgrade jj-harness` calls against the tap.
 
 ### `homebrew-core` Requirements for Rust Workspaces
 
@@ -75,7 +75,7 @@ When `jj-harness` crosses the notability threshold (225+ GitHub stars for a self
 5. **No runtime network downloads or self-updating:** Installation and `test do` execute in a sandboxed environment. The binary must not download toolchains or update itself in place.
 6. **Passing strict audit and style checks:** Both `brew style Formula/jj-harness.rb` and `brew audit --strict --new --online Formula/jj-harness.rb` must pass with zero offenses.
 
-**Verdict:** Launch with `DrCesar/homebrew-tap` immediately. Keep the `jj-harness` repository compliant with `homebrew-core` invariants (`LICENSE`, committed `Cargo.lock`, clean `--locked` build, no self-updater) so graduating to `homebrew-core` later is a single PR with no codebase rework.
+**Verdict:** Launch with `josuejacobs/homebrew-tap` immediately. Keep the `jj-harness` repository compliant with `homebrew-core` invariants (`LICENSE`, committed `Cargo.lock`, clean `--locked` build, no self-updater) so graduating to `homebrew-core` later is a single PR with no codebase rework.
 
 ---
 
@@ -93,7 +93,7 @@ In a custom tap, you can distribute either prebuilt release tarballs or a source
 | **Supply-Chain Auditability** | Users trust your GitHub Actions build (mitigated by GitHub Build Provenance Attestations and published `SHA256SUMS.txt`). | Users compile directly from inspected source. |
 | **Portability Hazards** | Must manage macOS Intel cross-compilation and Linux glibc compatibility carefully. | Compiled natively on the user's host, avoiding libc mismatches. |
 
-For a CLI tool like `jj-harness` whose dependency tree includes `tokio`, `reqwest`, `rustls`, and `iocraft`, compiling from source on every `brew install` or `brew upgrade` is a poor default user experience in a custom tap. **Prebuilt binaries are the right choice for `DrCesar/homebrew-tap`**, while keeping a source-build formula path tested in CI for `homebrew-core` readiness.
+For a CLI tool like `jj-harness` whose dependency tree includes `tokio`, `reqwest`, `rustls`, and `iocraft`, compiling from source on every `brew install` or `brew upgrade` is a poor default user experience in a custom tap. **Prebuilt binaries are the right choice for `josuejacobs/homebrew-tap`**, while keeping a source-build formula path tested in CI for `homebrew-core` readiness.
 
 ### Target Matrix & Build Engineering Details
 
@@ -226,9 +226,9 @@ Release automation for a Rust CLI breaks into two distinct responsibilities: **v
 
 | Tool / Pattern | Primary Responsibility | Homebrew Formula Handling | Strengths | Trade-Offs / Watch-Outs |
 | :--- | :--- | :--- | :--- | :--- |
-| **`cargo-dist` (`dist`)** | Binary builds, archives, checksums, GitHub Releases, installers, and tap publishing | Generates and commits `Formula/jj-harness.rb` to `DrCesar/homebrew-tap` via `HOMEBREW_TAP_TOKEN` | Batteries-included (`dist init`), active ecosystem adoption (`uv`, etc., v0.31 to v0.34 releases), free shell/PowerShell installers and GitHub Attestations alongside Homebrew | Large generated YAML, requires `formula = "jj-harness"` override since crate is `harness-cli`, less direct control over `test do` or `generate_completions_from_executable`, macOS notarization still needs custom workflow hooks |
+| **`cargo-dist` (`dist`)** | Binary builds, archives, checksums, GitHub Releases, installers, and tap publishing | Generates and commits `Formula/jj-harness.rb` to `josuejacobs/homebrew-tap` via `HOMEBREW_TAP_TOKEN` | Batteries-included (`dist init`), active ecosystem adoption (`uv`, etc., v0.31 to v0.34 releases), free shell/PowerShell installers and GitHub Attestations alongside Homebrew | Large generated YAML, requires `formula = "jj-harness"` override since crate is `harness-cli`, less direct control over `test do` or `generate_completions_from_executable`, macOS notarization still needs custom workflow hooks |
 | **`release-plz`** | Automated Release PRs, `Cargo.toml` / `Cargo.lock` version bumps, `CHANGELOG.md` (via `git-cliff`), optional `crates.io` publish, and git tagging | None directly (triggers downstream release workflow by pushing `vX.Y.Z` tag) | Eliminates manual version bumping and changelog drafting, handles Cargo workspaces cleanly, pairs cleanly with either `cargo-dist` or custom Actions | Requires `RELEASE_PLZ_TOKEN` PAT (or GitHub App) because tags pushed by default `GITHUB_TOKEN` do not trigger downstream workflows. Must set `git_release_enable = false` when pairing with a binary release workflow |
-| **Custom GitHub Actions + Formula Template** | Full ownership of build matrix, tarballs, `SHA256SUMS.txt`, GitHub Release, and tap PR/commit | Renders `Formula/jj-harness.rb` from a template with all 4 platform URLs and SHA-256 hashes, then pushes or opens a PR in `DrCesar/homebrew-tap` | Transparent ~100-line workflow, guaranteed `brew style` and `brew audit --strict` compliance, easy to wire `generate_completions_from_executable`, `cargo-zigbuild`, and macOS `codesign`/`notarytool` | You maintain the workflow YAML and archive naming convention yourself, no automatic shell/PowerShell/MSI installers unless added later |
+| **Custom GitHub Actions + Formula Template** | Full ownership of build matrix, tarballs, `SHA256SUMS.txt`, GitHub Release, and tap PR/commit | Renders `Formula/jj-harness.rb` from a template with all 4 platform URLs and SHA-256 hashes, then pushes or opens a PR in `josuejacobs/homebrew-tap` | Transparent ~100-line workflow, guaranteed `brew style` and `brew audit --strict` compliance, easy to wire `generate_completions_from_executable`, `cargo-zigbuild`, and macOS `codesign`/`notarytool` | You maintain the workflow YAML and archive naming convention yourself, no automatic shell/PowerShell/MSI installers unless added later |
 | **Community Bump Actions (`dawidd6/action-homebrew-bump-formula`, etc.)** | Single-URL formula version and SHA-256 bumping | Runs `brew bump-formula-pr` or edits `url`/`sha256` in a tap repo | Minimal setup for single-tarball **source-build** formulae (or bumping `homebrew-core` PRs) | Poor fit for multi-platform prebuilt formulae containing 4 distinct `url`/`sha256` blocks inside `on_macos`/`on_linux`/`on_arm`/`on_intel` |
 
 ### Deep Dive: `cargo-dist` Configuration for `jj-harness`
@@ -243,7 +243,7 @@ members = ["cargo:."]
 cargo-dist-version = "0.34.0"
 ci = "github"
 installers = ["homebrew", "shell"]
-tap = "DrCesar/homebrew-tap"
+tap = "josuejacobs/homebrew-tap"
 formula = "jj-harness"
 publish-jobs = ["homebrew"]
 targets = [
@@ -259,7 +259,7 @@ github-attestations = true
 Operational notes for `cargo-dist`:
 - Because `crates/harness-cli/Cargo.toml` sets `name = "harness-cli"` while the binary is `jj-harness`, setting `formula = "jj-harness"` prevents `cargo-dist` from publishing `Formula/harness-cli.rb`.
 - Library workspace crates (`harness-protocol`, `harness-core`, `harness-tui`) have no `[[bin]]` targets, so `cargo-dist` only builds `harness-cli`, though setting `publish = false` on internal crates (unless publishing to `crates.io`) avoids confusion.
-- Cross-repository publishing requires creating a fine-grained Personal Access Token (or GitHub App token) scoped **only** to `DrCesar/homebrew-tap` with `Contents: Read and write` (plus `Pull requests: Read and write` if using PR mode), stored as `HOMEBREW_TAP_TOKEN` in `DrCesar/jj-harness` Actions secrets.
+- Cross-repository publishing requires creating a fine-grained Personal Access Token (or GitHub App token) scoped **only** to `josuejacobs/homebrew-tap` with `Contents: Read and write` (plus `Pull requests: Read and write` if using PR mode), stored as `HOMEBREW_TAP_TOKEN` in `DrCesar/jj-harness` Actions secrets.
 - Always inspect `.github/workflows/release.yml` after `dist generate` and test the generated formula locally with `brew style` and `brew audit --strict`.
 
 ### Deep Dive: Custom GitHub Actions + Template-Rendered Formula
@@ -275,9 +275,9 @@ For a single-binary workspace focused primarily on Homebrew, a dedicated `.githu
 2. **Release job (`release`):**
    - Downloads all target tarballs, generates a combined `SHA256SUMS.txt`, creates the GitHub Release via `gh release create` (or `softprops/action-gh-release`), and optionally attaches build provenance via `actions/attest-build-provenance`.
 3. **Homebrew tap update job (`update-homebrew`):**
-   - Checks out `DrCesar/homebrew-tap` using `HOMEBREW_TAP_TOKEN`.
+   - Checks out `josuejacobs/homebrew-tap` using `HOMEBREW_TAP_TOKEN`.
    - Renders `Formula/jj-harness.rb` from a versioned template using the release tag and the four verified SHA-256 digests.
-   - Runs `brew style` / `brew audit` (or pushes to a release branch and opens a PR in `DrCesar/homebrew-tap` where tap CI runs `brew test` and `brew audit` before merge).
+   - Runs `brew style` / `brew audit` (or pushes to a release branch and opens a PR in `josuejacobs/homebrew-tap` where tap CI runs `brew test` and `brew audit` before merge).
 
 ### Pairing `release-plz` with Either Pipeline
 
@@ -295,7 +295,7 @@ publish = false # flip to true later if publishing crates to crates.io
 Flow when enabled:
 1. Merging commits into `main` causes `release-plz` to open or update a Release PR with bumped workspace versions and changelog entries.
 2. Merging the Release PR causes `release-plz` to push the `vX.Y.Z` tag using `RELEASE_PLZ_TOKEN` (critical because GitHub Actions suppresses downstream tag triggers created by the default `GITHUB_TOKEN`).
-3. The pushed tag triggers `.github/workflows/release.yml` (custom or `cargo-dist`), which compiles binaries, publishes the GitHub Release, and updates `DrCesar/homebrew-tap`.
+3. The pushed tag triggers `.github/workflows/release.yml` (custom or `cargo-dist`), which compiles binaries, publishes the GitHub Release, and updates `josuejacobs/homebrew-tap`.
 
 ---
 
@@ -316,7 +316,7 @@ Gatekeeper checks whether an executable carries a valid **Developer ID Applicati
 
 | Distribution Channel | Quarantine Attached? | Ad-Hoc Signature Behavior | Developer ID + Notarization Required? |
 | :--- | :--- | :--- | :--- |
-| **Homebrew Formula (`brew install DrCesar/tap/jj-harness`)** | No (Homebrew fetches via `curl` and extracts into `/opt/homebrew/Cellar`) | Runs cleanly on both Apple Silicon and Intel Macs | Not strictly required for standard Homebrew Formula users. Recommended for enterprise/MDM environments. |
+| **Homebrew Formula (`brew install josuejacobs/tap/jj-harness`)** | No (Homebrew fetches via `curl` and extracts into `/opt/homebrew/Cellar`) | Runs cleanly on both Apple Silicon and Intel Macs | Not strictly required for standard Homebrew Formula users. Recommended for enterprise/MDM environments. |
 | **Homebrew Cask (`brew install --cask ...`)** | Yes (Homebrew Casks explicitly attach `com.apple.quarantine`) | Blocked by Gatekeeper and deprecated/rejected by Homebrew policy | Yes (mandatory). Not applicable here since `jj-harness` is a Formula, not a Cask. |
 | **Direct Browser Download of `.tar.gz`** | Yes (browsers stamp `com.apple.quarantine` on downloaded archives) | Triggers macOS Gatekeeper warning / block until user overrides or strips xattr | Yes, for a frictionless browser-download UX. |
 | **Enterprise / MDM Macs (Jamf, Santa, strict policies)** | Policy-dependent | Often blocked by corporate allowlisting policies | Yes. |
@@ -344,18 +344,33 @@ Adding full Developer ID signing and notarization requires an active **Apple Dev
      ```
    - **Stapling limitation:** `xcrun stapler staple` only works on bundles (`.app`), disk images (`.dmg`), and installer packages (`.pkg`), not standalone Mach-O CLI binaries. Once `notarytool` returns `Accepted`, Apple records the binary's CDHash online so Gatekeeper approves the signed binary even when redistributed inside a `.tar.gz`.
 
-**Pragmatic strategy for `jj-harness`:** Ship `v0.1.0` through `DrCesar/homebrew-tap` using native Apple Silicon GitHub Actions builds (valid ad-hoc signatures checked via `codesign --verify` in CI). Keep signing and notarization as an optional secret-gated step in `.github/workflows/release.yml` so Developer ID credentials can be dropped in later without redesigning the pipeline.
+**Pragmatic strategy for `jj-harness`:** Ship `v0.1.0` through `josuejacobs/homebrew-tap` using native Apple Silicon GitHub Actions builds (valid ad-hoc signatures checked via `codesign --verify` in CI). Keep signing and notarization as an optional secret-gated step in `.github/workflows/release.yml` so Developer ID credentials can be dropped in later without redesigning the pipeline.
 
 ---
 
 ## 6. Recommended Distribution Strategy for `jj-harness`
 
+### Release Channels (Prod & Beta Dual Formulae)
+
+`jj-harness` uses SemVer git tags (`v*.*.*`) on `main` to route releases cleanly across GitHub Releases and two separate Homebrew formulae in `josuejacobs/homebrew-tap`:
+
+| Channel | Tag Pattern | GitHub Release | Homebrew Formula Updated | User Install Command |
+| :--- | :--- | :--- | :--- | :--- |
+| **Prod** | `vX.Y.Z` (e.g. `v0.1.0`) | Latest stable release | `Formula/jj-harness.rb` | `brew install josuejacobs/tap/jj-harness` |
+| **Beta** | `vX.Y.Z-beta.N` (e.g. `v0.1.0-beta.1`) | Pre-release (`--prerelease`) | `Formula/jj-harness-beta.rb` | `brew install josuejacobs/tap/jj-harness-beta` |
+| **Alpha (optional)** | `vX.Y.Z-alpha.N` | Pre-release (`--prerelease`) | None (GitHub Release assets only) | Direct tarball download from GitHub Releases |
+
+Key design details for the dual-formula layout:
+- **Side-by-side binary installation:** `Formula/jj-harness.rb` installs `bin.install "jj-harness"`, while `Formula/jj-harness-beta.rb` installs `bin.install "jj-harness" => "jj-harness-beta"`. Users and maintainers can run prod (`jj-harness`) and beta (`jj-harness-beta`) side by side without conflicts or uninstalling prod.
+- **Channel isolation on upgrades:** `brew upgrade jj-harness` tracks stable releases only, while `brew upgrade jj-harness-beta` tracks beta releases only.
+- **Safe validation flow:** Cutting `v0.1.0-beta.1` exercises the entire CI build, checksum, GitHub Release, and tap-update pipeline before cutting the stable `v0.1.0` tag.
+
 ### Phased Rollout
 
-1. **Phase 1 (M6 MVP, `v0.1.0`): Custom Tap + Prebuilt Binaries**
-   - Create `DrCesar/homebrew-tap` with `Formula/jj-harness.rb` targeting macOS (`aarch64-apple-darwin`, `x86_64-apple-darwin`) and Linux (`x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl`).
+1. **Phase 1 (M6 MVP, `v0.1.0-beta.1` then `v0.1.0`): Custom Tap + Prebuilt Binaries**
+   - Create `josuejacobs/homebrew-tap` with `Formula/jj-harness.rb` (prod) and `Formula/jj-harness-beta.rb` (beta) targeting macOS (`aarch64-apple-darwin`, `x86_64-apple-darwin`) and Linux (`x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl`).
    - **Automation choice:**
-     - **Recommended default: Lightweight custom GitHub Actions release workflow + template-rendered `Formula/jj-harness.rb`.** For a single-binary Homebrew-first project, this keeps the CI pipeline small, guarantees `brew style` and `brew audit --strict` compliance, supports custom `test do` assertions and `generate_completions_from_executable`, and lets macOS `codesign`/`notarytool` or `cargo-zigbuild` drop in cleanly later.
+     - **Recommended default: Lightweight custom GitHub Actions release workflow + template-rendered Homebrew formulae.** For a single-binary Homebrew-first project with prod and beta channels, this keeps the CI pipeline small, routes `vX.Y.Z` vs. `vX.Y.Z-beta.N` tags explicitly, guarantees `brew style` and `brew audit --strict` compliance, supports custom `test do` assertions and `generate_completions_from_executable`, and lets macOS `codesign`/`notarytool` or `cargo-zigbuild` drop in cleanly later.
      - **Alternative if multi-installer reach is wanted immediately: `cargo-dist` (`dist-workspace.toml`).** Choose this if you also want curl/shell and PowerShell installers on day one and accept its opinionated Ruby formula template (with `formula = "jj-harness"`).
    - Attach `SHA256SUMS.txt` and GitHub Build Provenance Attestations (`actions/attest-build-provenance`) to every GitHub Release.
 2. **Phase 2 (Steady Cadence): Release PR Automation + Optional macOS Notarization**
@@ -368,9 +383,9 @@ Adding full Developer ID signing and notarization requires an active **Apple Dev
 
 Before declaring any Homebrew release done, verify every check on macOS:
 
-1. **Formula syntax & lint:** `brew style Formula/jj-harness.rb`
-2. **Strict formula audit:** `brew audit --strict --online Formula/jj-harness.rb`
-3. **Clean install from tap:** `brew install DrCesar/tap/jj-harness`
-4. **Formula smoke tests:** `brew test jj-harness`
-5. **Interactive & headless runtime checks:** Run `jj-harness --version`, `jj-harness --help`, and `jj-harness --list-sessions` from the Homebrew-linked binary, plus verify `codesign --verify --verbose $(which jj-harness)` on Apple Silicon.
-6. **Upgrade path:** Cut a patch tag (or test with a local revision bump) and verify `brew upgrade jj-harness` replaces the binary cleanly.
+1. **Formula syntax & lint:** `brew style Formula/jj-harness.rb Formula/jj-harness-beta.rb`
+2. **Strict formula audit:** `brew audit --strict --online Formula/jj-harness.rb` (and `Formula/jj-harness-beta.rb`)
+3. **Clean install from tap:** `brew install josuejacobs/tap/jj-harness-beta` (on beta) and `brew install josuejacobs/tap/jj-harness` (on prod)
+4. **Formula smoke tests:** `brew test jj-harness-beta` and `brew test jj-harness`
+5. **Interactive & headless runtime checks:** Run `--version`, `--help`, and `--list-sessions` from both Homebrew-linked binaries, plus verify `codesign --verify --verbose $(which jj-harness)` on Apple Silicon.
+6. **Upgrade path:** Cut a follow-up beta or patch tag and verify `brew upgrade` replaces the binary cleanly without breaking the other channel.

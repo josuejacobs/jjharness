@@ -16,7 +16,9 @@
 4. [**04: Architecture RFC (`jj-harness`)**](04-architecture-rfc.md)  
    Locked architectural decisions (Direct LLM engine, `iocraft` TUI, in-process + `HarnessClient` transport trait, minimal core + modular traits), crate boundaries, core Rust traits, and phased build plan.
 5. [**05: Homebrew Distribution Strategy (`jj-harness`)**](05-homebrew-distribution.md)  
-   Comparison of custom tap (`DrCesar/homebrew-tap`) vs. `homebrew-core`, prebuilt binaries (macOS ARM64/Intel + Linux musl/glibc) vs. source builds, release automation (`cargo-dist`, `release-plz`, and custom GitHub Actions + SHA-256 formula updates), and macOS code signing and notarization trade-offs.
+   Comparison of custom tap (`josuejacobs/homebrew-tap`) vs. `homebrew-core`, prebuilt binaries (macOS ARM64/Intel + Linux musl/glibc) vs. source builds, release automation (`cargo-dist`, `release-plz`, and custom GitHub Actions + SHA-256 formula updates), and macOS code signing and notarization trade-offs.
+6. [**06: Deterministic Codebase Engineering & E2E Testing (`jj-harness`)**](06-deterministic-codebase-and-e2e.md)  
+   Grounded audit and roadmap for self-governing Rust engineering across `jj-harness`: type-level state machines and validated newtypes, deep modules, `ast-grep` codemods, strict workspace `clippy`/`rustfmt`/`cargo-deny`/`cargo-machete` and `cargo metadata` boundary checks, snapshot/property/contract/mutation/fuzz testing, offline mock HTTP SSE and two-tier (`iocraft` + `portable-pty`/`vt100`) E2E suites, and concrete GitHub Actions CI workflows.
 
 ---
 

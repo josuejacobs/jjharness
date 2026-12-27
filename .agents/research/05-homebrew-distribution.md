@@ -117,7 +117,7 @@ Two clean solutions exist for `jj-harness`:
    - Note: Verify `musl` DNS resolution and terminal I/O (`iocraft` / `crossterm`) in CI tests, and consider `mimalloc` only if profiling later shows `musl`'s default allocator bottlenecking heavy workloads.
 2. **Pinned older `glibc` via `cargo-zigbuild` (`x86_64-unknown-linux-gnu.2.17`, `aarch64-unknown-linux-gnu.2.17`)**:
    - Uses `zig cc` as a cross-linker on `ubuntu-24.04` to target glibc 2.17 (compatible with virtually all active Linux distributions) while keeping standard glibc DNS resolution and allocator behavior.
-   - Easy fallback if a future M5 extension (for example, an FFI crate or Linux sandbox library) introduces a C dependency that resists static `musl` linking.
+   - Easy fallback if a future M7 extension (for example, an FFI crate or Linux sandbox library) introduces a C dependency that resists static `musl` linking.
 
 #### 3. Release Profile Optimizations
 
@@ -367,7 +367,7 @@ Key design details for the dual-formula layout:
 
 ### Phased Rollout
 
-1. **Phase 1 (M6 MVP, `v0.1.0-beta.1` then `v0.1.0`): Custom Tap + Prebuilt Binaries**
+1. **Phase 1 (M5 MVP, `v0.1.0-beta.1` then `v0.1.0`): Custom Tap + Prebuilt Binaries**
    - Create `josuejacobs/homebrew-tap` with `Formula/jj-harness.rb` (prod) and `Formula/jj-harness-beta.rb` (beta) targeting macOS (`aarch64-apple-darwin`, `x86_64-apple-darwin`) and Linux (`x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl`).
    - **Automation choice:**
      - **Recommended default: Lightweight custom GitHub Actions release workflow + template-rendered Homebrew formulae.** For a single-binary Homebrew-first project with prod and beta channels, this keeps the CI pipeline small, routes `vX.Y.Z` vs. `vX.Y.Z-beta.N` tags explicitly, guarantees `brew style` and `brew audit --strict` compliance, supports custom `test do` assertions and `generate_completions_from_executable`, and lets macOS `codesign`/`notarytool` or `cargo-zigbuild` drop in cleanly later.

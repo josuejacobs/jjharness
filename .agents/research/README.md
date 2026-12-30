@@ -19,6 +19,8 @@
    Comparison of custom tap (`josuejacobs/homebrew-tap`) vs. `homebrew-core`, prebuilt binaries (macOS ARM64/Intel + Linux musl/glibc) vs. source builds, release automation (`cargo-dist`, `release-plz`, and custom GitHub Actions + SHA-256 formula updates), and macOS code signing and notarization trade-offs.
 6. [**06: Deterministic Codebase Engineering & E2E Testing (`jj-harness`)**](06-deterministic-codebase-and-e2e.md)  
    Grounded audit and roadmap for self-governing Rust engineering across `jj-harness`: type-level state machines and validated newtypes, deep modules, `ast-grep` codemods, strict workspace `clippy`/`rustfmt`/`cargo-deny`/`cargo-machete` and `cargo metadata` boundary checks, snapshot/property/contract/mutation/fuzz testing, offline mock HTTP SSE and two-tier (`iocraft` + `portable-pty`/`vt100`) E2E suites, and concrete GitHub Actions CI workflows.
+7. [**07: LLM Evaluation Strategy (`jj-harness`)**](07-evals-strategy.md)  
+   Staged LLM evaluation strategy grounded in Hamel Husain's methodology and audited against `jj-harness`: separating deterministic tests (Doc 06) from genuine model-in-the-loop evals, leveraging `events.jsonl` and headless `--print`/`--json` mode for zero-friction trace review, open/axial coding, and Level 1 code assertions, plus strict entry criteria for Level 2 LLM-as-judge evals, cost/CI tradeoffs, and concrete starter schemas.
 
 ---
 

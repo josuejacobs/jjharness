@@ -1,0 +1,273 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
+      - "v[0-9]+.[0-9]+.[0-9]+-*"
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  plan:
+    name: Plan release
+    runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      version: ${{ steps.meta.outputs.version }}
+      is_prerelease: ${{ steps.meta.outputs.is_prerelease }}
+      channel: ${{ steps.meta.outputs.channel }}
+      formula_path: ${{ steps.meta.outputs.formula_path }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate tag and workspace version
+        id: meta
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess, tomllib
+
+          tag = os.environ["TAG"]
+          meta = json.loads(
+              subprocess.check_output(
+                  ["python3", "scripts/render-homebrew-formula.py", "--detect-channel", tag],
+                  text=True,
+              )
+          )
+
+          with open("Cargo.toml", "rb") as f:
+              cargo = tomllib.load(f)
+          cargo_version = cargo["workspace"]["package"]["version"]
+          if cargo_version != meta["version"]:
+              raise SystemExit(
+                  f"Tag {tag} expects workspace version {meta['version']!r}, "
+                  f"but Cargo.toml has {cargo_version!r}"
+              )
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"tag={meta['tag']}\n")
+              out.write(f"version={meta['version']}\n")
+              out.write(f"is_prerelease={'true' if meta['is_prerelease'] else 'false'}\n")
+              out.write(f"channel={meta['channel']}\n")
+              out.write(f"formula_path={meta['formula_path']}\n")
+          PY
+
+  build:
+    name: Build (${{ matrix.target }})
+    needs: plan
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: aarch64-apple-darwin
+            os: macos-15
+            can_run_smoke_test: true
+          - target: x86_64-apple-darwin
+            os: macos-15
+            can_run_smoke_test: false
+          - target: x86_64-unknown-linux-musl
+            os: ubuntu-24.04
+            can_run_smoke_test: true
+          - target: aarch64-unknown-linux-musl
+            os: ubuntu-24.04-arm
+            can_run_smoke_test: true
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: release-${{ matrix.target }}
+
+      - name: Install musl-tools on Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y musl-tools
+
+      - name: Build release binary
+        env:
+          CC_x86_64_unknown_linux_musl: musl-gcc
+          CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER: musl-gcc
+          CC_aarch64_unknown_linux_musl: musl-gcc
+          CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER: musl-gcc
+        run: cargo build --release --locked -p harness-cli --target ${{ matrix.target }}
+
+      - name: Verify macOS code signature and architecture
+        if: runner.os == 'macOS'
+        run: |
+          BIN="target/${{ matrix.target }}/release/jj-harness"
+          file "$BIN"
+          codesign --verify --verbose=2 "$BIN"
+
+      - name: Run offline binary smoke tests
+        if: matrix.can_run_smoke_test
+        run: |
+          BIN="target/${{ matrix.target }}/release/jj-harness"
+          "$BIN" --version | grep -F "${{ needs.plan.outputs.version }}"
+          TMP_DIR="$(mktemp -d)"
+          JJ_HARNESS_SESSIONS_DIR="$TMP_DIR/sessions" \
+            JJ_HARNESS_LOG_FILE="$TMP_DIR/smoke.log" \
+            "$BIN" --list-sessions | grep -F "No saved sessions."
+          "$BIN" --completions bash | grep -F "jj-harness"
+          "$BIN" --completions zsh | grep -F "#compdef jj-harness"
+          "$BIN" --completions fish | grep -F "complete -c jj-harness"
+
+      - name: Package release archive and SHA-256
+        env:
+          TAG: ${{ needs.plan.outputs.tag }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          ARCHIVE="jj-harness-${TAG}-${TARGET}.tar.gz"
+          STAGE="dist/jj-harness-${TAG}-${TARGET}"
+          mkdir -p "$STAGE"
+          cp "target/${TARGET}/release/jj-harness" "$STAGE/jj-harness"
+          cp README.md LICENSE "$STAGE/"
+          tar -C "$STAGE" -czf "dist/${ARCHIVE}" jj-harness README.md LICENSE
+          if command -v sha256sum >/dev/null 2>&1; then
+            (cd dist && sha256sum "${ARCHIVE}" > "${ARCHIVE}.sha256")
+          else
+            (cd dist && shasum -a 256 "${ARCHIVE}" > "${ARCHIVE}.sha256")
+          fi
+          cat "dist/${ARCHIVE}.sha256"
+
+      - name: Upload target artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.target }}
+          path: |
+            dist/*.tar.gz
+            dist/*.sha256
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: [plan, build]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: dist-*
+          merge-multiple: true
+          path: dist
+
+      - name: Assemble SHA256SUMS.txt
+        run: |
+          LC_ALL=C cat dist/*.sha256 | sort -k2 > dist/SHA256SUMS.txt
+          cat dist/SHA256SUMS.txt
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: dist/*.tar.gz
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.plan.outputs.tag }}
+          IS_PRERELEASE: ${{ needs.plan.outputs.is_prerelease }}
+        run: |
+          EXTRA_FLAGS=()
+          if [ "$IS_PRERELEASE" = "true" ]; then
+            EXTRA_FLAGS+=(--prerelease)
+          fi
+          gh release create "$TAG" \
+            dist/*.tar.gz \
+            dist/SHA256SUMS.txt \
+            --title "jj-harness ${TAG}" \
+            --generate-notes \
+            "${EXTRA_FLAGS[@]}"
+
+      - name: Upload SHA256SUMS.txt for Homebrew job
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-checksums
+          path: dist/SHA256SUMS.txt
+          if-no-files-found: error
+
+  update-homebrew:
+    name: Update Homebrew Tap (${{ needs.plan.outputs.channel }})
+    needs: [plan, release]
+    if: needs.plan.outputs.channel == 'prod' || needs.plan.outputs.channel == 'beta'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout jj-harness scripts
+        uses: actions/checkout@v4
+        with:
+          path: repo
+
+      - name: Download SHA256SUMS.txt
+        uses: actions/download-artifact@v4
+        with:
+          name: release-checksums
+          path: checksums
+
+      - name: Verify HOMEBREW_TAP_TOKEN is configured
+        env:
+          HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        run: |
+          if [ -z "$HOMEBREW_TAP_TOKEN" ]; then
+            echo "::error::HOMEBREW_TAP_TOKEN secret is required to update josuejacobs/homebrew-tap"
+            exit 1
+          fi
+
+      - name: Checkout josuejacobs/homebrew-tap
+        uses: actions/checkout@v4
+        with:
+          repository: josuejacobs/homebrew-tap
+          token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          path: tap
+
+      - name: Render updated Homebrew formula
+        env:
+          TAG: ${{ needs.plan.outputs.tag }}
+          CHANNEL: ${{ needs.plan.outputs.channel }}
+          FORMULA_PATH: ${{ needs.plan.outputs.formula_path }}
+          REPO: ${{ github.repository }}
+        run: |
+          python3 repo/scripts/render-homebrew-formula.py \
+            --tag "$TAG" \
+            --channel "$CHANNEL" \
+            --repo "$REPO" \
+            --checksums checksums/SHA256SUMS.txt \
+            --output "tap/${FORMULA_PATH}"
+          cat "tap/${FORMULA_PATH}"
+
+      - name: Commit and push formula update
+        env:
+          TAG: ${{ needs.plan.outputs.tag }}
+          CHANNEL: ${{ needs.plan.outputs.channel }}
+          FORMULA_PATH: ${{ needs.plan.outputs.formula_path }}
+        run: |
+          cd tap
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$FORMULA_PATH"
+          if git diff --cached --quiet; then
+            echo "Formula already up to date."
+            exit 0
+          fi
+          git commit -m "jj-harness (${CHANNEL}): update to ${TAG}"
+          git push origin HEAD

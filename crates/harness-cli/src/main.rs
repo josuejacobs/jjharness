@@ -5,13 +5,14 @@ mod config;
 mod headless;
 mod logging;
 
-use std::io::{self, IsTerminal};
-use std::path::PathBuf;
+use std::io::{self, IsTerminal, Write};
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::Arc;
 
 use anyhow::{bail, Result};
-use clap::Parser;
+use clap::{CommandFactory, Parser};
+use clap_complete::{generate, Shell};
 use harness_core::{
     build_provider, default_tool_registry, HarnessConfig, HarnessRuntime, InProcessClient,
     JsonlSessionStore, ProviderKind, SessionStore,
@@ -85,11 +86,35 @@ struct Cli {
     /// Show reasoning/thinking deltas in text mode and the interactive TUI.
     #[arg(long)]
     show_reasoning: bool,
+
+    /// Generate shell completion script (bash, zsh, fish, powershell, elvish) and exit.
+    #[arg(long, value_enum, value_name = "SHELL")]
+    completions: Option<Shell>,
+}
+
+fn completion_bin_name(argv0: Option<&str>) -> &str {
+    argv0
+        .and_then(|raw| Path::new(raw).file_name())
+        .and_then(|name| name.to_str())
+        .filter(|name| name.starts_with("jj-harness"))
+        .unwrap_or("jj-harness")
+}
+
+fn write_completions<W: Write>(shell: Shell, bin_name: &str, out: &mut W) {
+    let mut cmd = Cli::command();
+    generate(shell, &mut cmd, bin_name, out);
 }
 
 #[tokio::main]
 async fn main() -> Result<ExitCode> {
     let cli = Cli::parse();
+    if let Some(shell) = cli.completions {
+        let argv0 = std::env::args().next();
+        let bin_name = completion_bin_name(argv0.as_deref());
+        write_completions(shell, bin_name, &mut io::stdout());
+        return Ok(ExitCode::SUCCESS);
+    }
+
     let log_path = cli.log_file.clone().unwrap_or_else(default_log_file);
     init_file_logging(&log_path)?;
 
@@ -189,6 +214,43 @@ async fn main() -> Result<ExitCode> {
             )
             .await?;
             Ok(ExitCode::SUCCESS)
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn completion_bin_name_supports_prod_and_beta_binaries() {
+        assert_eq!(completion_bin_name(Some("/opt/homebrew/bin/jj-harness")), "jj-harness");
+        assert_eq!(
+            completion_bin_name(Some("/opt/homebrew/bin/jj-harness-beta")),
+            "jj-harness-beta"
+        );
+        assert_eq!(completion_bin_name(Some("target/debug/harness_cli-1234")), "jj-harness");
+        assert_eq!(completion_bin_name(None), "jj-harness");
+    }
+
+    #[test]
+    fn generates_bash_zsh_and_fish_completions() {
+        for (shell, bin_name, expected) in [
+            (Shell::Bash, "jj-harness", "jj-harness"),
+            (Shell::Zsh, "jj-harness-beta", "#compdef jj-harness-beta"),
+            (Shell::Fish, "jj-harness", "complete -c jj-harness"),
+        ] {
+            let mut buf = Vec::new();
+            write_completions(shell, bin_name, &mut buf);
+            let script = String::from_utf8(buf).expect("valid utf8 completion script");
+            assert!(
+                script.contains(expected),
+                "expected {shell:?} script to contain {expected:?}"
+            );
+            assert!(
+                script.contains("completions"),
+                "expected {shell:?} script to include --completions flag"
+            );
         }
     }
 }

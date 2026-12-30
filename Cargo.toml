@@ -12,6 +12,10 @@ edition = "2021"
 version = "0.1.0"
 license = "MIT"
 rust-version = "1.75"
+description = "Minimal, modular Rust AI coding agent harness"
+repository = "https://github.com/josuejacobs/jjharness"
+homepage = "https://github.com/josuejacobs/jjharness"
+readme = "README.md"
 
 [workspace.dependencies]
 harness-protocol = { path = "crates/harness-protocol" }
@@ -21,6 +25,7 @@ harness-tui = { path = "crates/harness-tui" }
 anyhow = "1"
 async-trait = "0.1"
 clap = { version = "4", features = ["derive", "env"] }
+clap_complete = "4"
 directories = "5"
 eventsource-stream = "0.2"
 futures = "0.3"
@@ -38,3 +43,10 @@ tokio-util = "0.7"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 uuid = { version = "1", features = ["v4", "serde"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+panic = "abort"

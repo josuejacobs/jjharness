@@ -89,30 +89,30 @@ Release channels:
 - [x] Research Homebrew distribution options (custom tap vs. `homebrew-core`, prebuilt binaries vs. building from source, `cargo-dist` / `release-plz` / custom GitHub Actions automation, prod + beta dual-formula channels, and macOS code signing/notarization) and document findings in `.agents/research/05-homebrew-distribution.md`.
 
 ### M5.1: Workspace Packaging Metadata & Release Profile
-- [ ] Add root `LICENSE` (MIT) file matching `Cargo.toml`.
-- [ ] Populate `description`, `repository`, `homepage`, and `readme` fields in `[workspace.package]` and `crates/harness-cli/Cargo.toml`.
-- [ ] Add `[profile.release]` optimizations (`lto = "thin"`, `codegen-units = 1`, `strip = "symbols"`, `panic = "abort"`) and verify `cargo build --release --locked -p harness-cli` and `cargo test --workspace`.
-- [ ] Add shell completion generation (`clap_complete` for Bash, Zsh, and Fish) to `harness-cli` with unit tests so Homebrew formulae can install completions via `generate_completions_from_executable`.
+- [x] Add root `LICENSE` (MIT) file matching `Cargo.toml`.
+- [x] Populate `description`, `repository`, `homepage`, and `readme` fields in `[workspace.package]` and `crates/harness-cli/Cargo.toml`.
+- [x] Add `[profile.release]` optimizations (`lto = "thin"`, `codegen-units = 1`, `strip = "symbols"`, `panic = "abort"`) and verify `cargo build --release --locked -p harness-cli` and `cargo test --workspace`.
+- [x] Add shell completion generation (`clap_complete` for Bash, Zsh, and Fish) to `harness-cli` with unit tests so Homebrew formulae can install completions via `generate_completions_from_executable`.
 
 ### M5.2: Multi-Platform Release Build & GitHub Release Workflow
-- [ ] Create `.github/workflows/release.yml` triggered on SemVer tags (`v*.*.*`, covering prod `vX.Y.Z`, beta `vX.Y.Z-beta.N`, and optional alpha `vX.Y.Z-alpha.N`).
-- [ ] Build macOS Apple Silicon (`aarch64-apple-darwin`) and cross-compiled Intel (`x86_64-apple-darwin`) binaries on `macos-15`, verifying Mach-O signatures with `codesign --verify --verbose`.
-- [ ] Build Linux static `x86_64-unknown-linux-musl` and `aarch64-unknown-linux-musl` binaries and run offline smoke tests (`--version`, `--list-sessions`).
-- [ ] Package `jj-harness`, `README.md`, and `LICENSE` into `jj-harness-<tag>-<target>.tar.gz` archives, generate `SHA256SUMS.txt`, publish the GitHub Release (automatically setting `--prerelease` when the tag contains `-`), and attach GitHub Build Provenance Attestations.
+- [x] Create `.github/workflows/release.yml` triggered on SemVer tags (`v*.*.*`, covering prod `vX.Y.Z`, beta `vX.Y.Z-beta.N`, and optional alpha `vX.Y.Z-alpha.N`).
+- [x] Build macOS Apple Silicon (`aarch64-apple-darwin`) and cross-compiled Intel (`x86_64-apple-darwin`) binaries on `macos-15`, verifying Mach-O signatures with `codesign --verify --verbose`.
+- [x] Build Linux static `x86_64-unknown-linux-musl` and `aarch64-unknown-linux-musl` binaries and run offline smoke tests (`--version`, `--list-sessions`).
+- [x] Package `jj-harness`, `README.md`, and `LICENSE` into `jj-harness-<tag>-<target>.tar.gz` archives, generate `SHA256SUMS.txt`, publish the GitHub Release (automatically setting `--prerelease` when the tag contains `-`), and attach GitHub Build Provenance Attestations.
 
 ### M5.3: Homebrew Tap Setup & Dual Formula Templates (`josuejacobs/homebrew-tap`)
-- [ ] Create the public `josuejacobs/homebrew-tap` repository with `README.md` and `Formula/`.
-- [ ] Add formula templates / rendering script in `jj-harness` (e.g. `scripts/render-homebrew-formula.py` or `.sh`) supporting both channels:
-  - [ ] Prod `Formula/jj-harness.rb` (`bin.install "jj-harness"`, `on_macos`/`on_linux` + `on_arm`/`on_intel`, shell completions, offline `test do`).
-  - [ ] Beta `Formula/jj-harness-beta.rb` (`bin.install "jj-harness" => "jj-harness-beta"` for side-by-side installation, `on_macos`/`on_linux` + `on_arm`/`on_intel`, shell completions, offline `test do`).
-- [ ] Add tap PR verification workflow in `josuejacobs/homebrew-tap` running `brew style` and `brew audit --strict`.
+- [x] Create the public `josuejacobs/homebrew-tap` repository with `README.md` and `Formula/`.
+- [x] Add formula templates / rendering script in `jj-harness` (`scripts/render-homebrew-formula.py` + unit tests) supporting both channels:
+  - [x] Prod `Formula/jj-harness.rb` (`bin.install "jj-harness"`, `on_macos`/`on_linux` + `on_arm`/`on_intel`, shell completions, offline `test do`).
+  - [x] Beta `Formula/jj-harness-beta.rb` (`bin.install "jj-harness" => "jj-harness-beta"` for side-by-side installation, `on_macos`/`on_linux` + `on_arm`/`on_intel`, shell completions, offline `test do`).
+- [x] Add tap PR verification workflow in `josuejacobs/homebrew-tap` running `brew style` and `brew audit --strict`.
 
 ### M5.4: Automated Tag-to-Channel Formula Publishing
 - [ ] Provision a scoped `HOMEBREW_TAP_TOKEN` secret (fine-grained PAT or GitHub App limited to `josuejacobs/homebrew-tap`) in the `jj-harness` repo.
-- [ ] Add the `update-homebrew` job to `.github/workflows/release.yml` with explicit tag routing:
-  - [ ] `vX.Y.Z` (prod) -> update `Formula/jj-harness.rb` in `josuejacobs/homebrew-tap`.
-  - [ ] `vX.Y.Z-beta.N` (beta) -> update `Formula/jj-harness-beta.rb` in `josuejacobs/homebrew-tap`.
-  - [ ] Other prereleases (e.g. `vX.Y.Z-alpha.N`) -> publish GitHub Pre-release only without touching Homebrew formulae.
+- [x] Add the `update-homebrew` job to `.github/workflows/release.yml` with explicit tag routing:
+  - [x] `vX.Y.Z` (prod) -> update `Formula/jj-harness.rb` in `josuejacobs/homebrew-tap`.
+  - [x] `vX.Y.Z-beta.N` (beta) -> update `Formula/jj-harness-beta.rb` in `josuejacobs/homebrew-tap`.
+  - [x] Other prereleases (e.g. `vX.Y.Z-alpha.N`) -> publish GitHub Pre-release only without touching Homebrew formulae.
 
 ### M5.5: Beta Dry-Run, Prod Release & End-to-End Verification
 - [ ] Cut `v0.1.0-beta.1` to test the full pipeline end-to-end without affecting prod.

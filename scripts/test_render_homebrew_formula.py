@@ -65,7 +65,8 @@ class RenderHomebrewFormulaTests(unittest.TestCase):
         checksums = MOD.parse_checksums(sample_checksums_text("v0.1.0"), "v0.1.0")
         formula = MOD.render_formula("v0.1.0", checksums)
         self.assertIn("class JjHarness < Formula", formula)
-        self.assertIn('version "0.1.0"', formula)
+        self.assertNotIn('version "0.1.0"', formula)
+        self.assertIn("releases/download/v0.1.0/jj-harness-v0.1.0-aarch64-apple-darwin.tar.gz", formula)
         self.assertIn('homepage "https://github.com/josuejacobs/jjharness"', formula)
         self.assertIn('bin.install "jj-harness"', formula)
         self.assertIn('bin/"jj-harness"', formula)
@@ -77,7 +78,11 @@ class RenderHomebrewFormulaTests(unittest.TestCase):
         checksums = MOD.parse_checksums(sample_checksums_text("v0.1.0-beta.1"), "v0.1.0-beta.1")
         formula = MOD.render_formula("v0.1.0-beta.1", checksums)
         self.assertIn("class JjHarnessBeta < Formula", formula)
-        self.assertIn('version "0.1.0-beta.1"', formula)
+        self.assertNotIn('version "0.1.0-beta.1"', formula)
+        self.assertIn(
+            "releases/download/v0.1.0-beta.1/jj-harness-v0.1.0-beta.1-aarch64-apple-darwin.tar.gz",
+            formula,
+        )
         self.assertIn('bin.install "jj-harness" => "jj-harness-beta"', formula)
         self.assertIn('base_name: "jj-harness-beta"', formula)
         self.assertIn("#{bin}/jj-harness-beta --version", formula)
@@ -102,7 +107,7 @@ class RenderHomebrewFormulaTests(unittest.TestCase):
             rc = MOD.main(["--tag", "v0.2.0-beta.3", "--checksums", str(sums_file), "--output", str(out_file)])
             self.assertEqual(rc, 0)
             self.assertTrue(out_file.exists())
-            self.assertIn('version "0.2.0-beta.3"', out_file.read_text(encoding="utf-8"))
+            self.assertIn("jj-harness-v0.2.0-beta.3-aarch64-apple-darwin.tar.gz", out_file.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

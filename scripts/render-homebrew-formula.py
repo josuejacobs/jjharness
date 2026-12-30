@@ -99,7 +99,6 @@ def render_formula(tag: str, checksums: dict[str, str], repo: str = DEFAULT_REPO
     """Render Formula/jj-harness.rb (prod) or Formula/jj-harness-beta.rb (beta)."""
     info = classify_tag(tag)
     resolved_channel = channel or str(info["channel"])
-    version = str(info["version"])
 
     if resolved_channel not in {"prod", "beta"}:
         raise ValueError(
@@ -141,7 +140,6 @@ def render_formula(tag: str, checksums: dict[str, str], repo: str = DEFAULT_REPO
     return f'''class {class_name} < Formula
   desc "{desc}"
   homepage "https://github.com/{repo}"
-  version "{version}"
   license "MIT"
 
   on_macos do

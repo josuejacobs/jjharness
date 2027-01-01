@@ -108,7 +108,7 @@ Release channels:
 - [x] Add tap PR verification workflow in `josuejacobs/homebrew-tap` running `brew style` and `brew audit --strict`.
 
 ### M5.4: Automated Tag-to-Channel Formula Publishing
-- [ ] Provision a scoped `HOMEBREW_TAP_TOKEN` secret (fine-grained PAT or GitHub App limited to `josuejacobs/homebrew-tap`) in the `jj-harness` repo.
+- [x] Provision a scoped `HOMEBREW_TAP_TOKEN` secret (fine-grained PAT or GitHub App limited to `josuejacobs/homebrew-tap`) in the `jj-harness` repo.
 - [x] Add the `update-homebrew` job to `.github/workflows/release.yml` with explicit tag routing:
   - [x] `vX.Y.Z` (prod) -> update `Formula/jj-harness.rb` in `josuejacobs/homebrew-tap`.
   - [x] `vX.Y.Z-beta.N` (beta) -> update `Formula/jj-harness-beta.rb` in `josuejacobs/homebrew-tap`.

@@ -45,10 +45,15 @@ jobs:
           with open("Cargo.toml", "rb") as f:
               cargo = tomllib.load(f)
           cargo_version = cargo["workspace"]["package"]["version"]
-          if cargo_version != meta["version"]:
+          if not meta["is_prerelease"] and cargo_version != meta["version"]:
               raise SystemExit(
-                  f"Tag {tag} expects workspace version {meta['version']!r}, "
+                  f"Stable tag {tag} requires workspace version {meta['version']!r}, "
                   f"but Cargo.toml has {cargo_version!r}"
+              )
+          if meta["is_prerelease"] and cargo_version != meta["version"]:
+              print(
+                  f"Prerelease tag {tag}: stamping JJ_HARNESS_BUILD_VERSION={meta['version']} "
+                  f"(Cargo.toml remains {cargo_version})"
               )
 
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
@@ -101,6 +106,7 @@ jobs:
 
       - name: Build release binary
         env:
+          JJ_HARNESS_BUILD_VERSION: ${{ needs.plan.outputs.version }}
           CC_x86_64_unknown_linux_musl: musl-gcc
           CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER: musl-gcc
           CC_aarch64_unknown_linux_musl: musl-gcc

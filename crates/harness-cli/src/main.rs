@@ -24,10 +24,25 @@ use crate::config::{default_log_file, default_sessions_dir, resolve_provider, Pr
 use crate::headless::{run_headless, HeadlessOptions};
 use crate::logging::init_file_logging;
 
+const fn resolve_build_version(override_version: Option<&'static str>) -> &'static str {
+    match override_version {
+        Some(v) => {
+            if v.is_empty() {
+                env!("CARGO_PKG_VERSION")
+            } else {
+                v
+            }
+        }
+        None => env!("CARGO_PKG_VERSION"),
+    }
+}
+
+const BUILD_VERSION: &str = resolve_build_version(option_env!("JJ_HARNESS_BUILD_VERSION"));
+
 #[derive(Debug, Parser)]
 #[command(
     name = "jj-harness",
-    version,
+    version = BUILD_VERSION,
     about = "Minimal, modular Rust AI agent harness"
 )]
 struct Cli {
@@ -221,6 +236,13 @@ async fn main() -> Result<ExitCode> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn resolve_build_version_uses_override_when_non_empty() {
+        assert_eq!(resolve_build_version(None), env!("CARGO_PKG_VERSION"));
+        assert_eq!(resolve_build_version(Some("")), env!("CARGO_PKG_VERSION"));
+        assert_eq!(resolve_build_version(Some("0.1.0-beta.1")), "0.1.0-beta.1");
+    }
 
     #[test]
     fn completion_bin_name_supports_prod_and_beta_binaries() {
